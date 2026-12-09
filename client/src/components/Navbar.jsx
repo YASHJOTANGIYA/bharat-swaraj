@@ -174,21 +174,38 @@ const Navbar = ({ toggleSidebar }) => {
         </form>
     );
 
+    const today = new Date().toLocaleDateString('gu-IN', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
+
     return (
         <>
             <header className="masthead">
+                {/* One row on desktop: date and search | logo | reader controls.
+                    On phones the logo drops to its own row under the controls. */}
                 <div className="mast-inner">
                     <button className="mast-icon-btn mast-menu" onClick={toggleSidebar} aria-label="મેનુ ખોલો">
                         <Menu size={22} />
                     </button>
 
-                    <Link to="/" className="mast-logo logo-crop" aria-label="ભારત સ્વરાજ હોમ">
-                        <img src="/logo.png" alt="ભારત સ્વરાજ" width="150" height="100" />
-                    </Link>
+                    <div className="mast-left">
+                        <span className="mast-date">{today}</span>
+                        {searchForm('mast-search-desktop')}
+                    </div>
 
-                    {searchForm('mast-search-desktop')}
+                    {/* Logo, centred, on the sun from its own artwork */}
+                    <div className="mast-nameplate">
+                        <span className="mast-rule is-left" aria-hidden="true"></span>
+                        <Link to="/" className="mast-logo" aria-label="ભારત સ્વરાજ હોમ">
+                            <img src="/logo-wide.webp" alt="ભારત સ્વરાજ" width="880" height="232" />
+                        </Link>
+                        <span className="mast-rule is-right" aria-hidden="true"></span>
+                    </div>
 
-                    <div className="mast-actions">
+                    <div className={`mast-actions ${user?.role === 'admin' ? 'is-admin' : ''}`}>
                         <Link to="/category/editorial" className="mast-link">
                             <PenLine size={17} />
                             <span>તંત્રીલેખ</span>
@@ -284,7 +301,8 @@ const Navbar = ({ toggleSidebar }) => {
                 </div>
 
                 {showMobileSearch && <div className="mast-search-row">{searchForm()}</div>}
-                <div className="tricolour" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<div className="tricolour" aria-hidden="true"><span></span><span></span><span></span></div>
             </header>
 
             <nav className="section-bar" aria-label="વિભાગો">

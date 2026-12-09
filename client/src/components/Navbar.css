@@ -7,29 +7,110 @@
     z-index: 60;
 }
 
+/* One row on desktop: date + search | logo | reader controls.
+   The side columns are equal, so the logo stays in the exact centre. */
 .mast-inner {
     max-width: var(--content-max);
     margin: 0 auto;
-    padding: 0.5rem var(--gutter);
-    display: flex;
+    padding: 8px var(--gutter);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: 'left plate actions';
     align-items: center;
-    gap: 1rem;
-    min-height: 68px;
+    column-gap: 1rem;
 }
 
+.mast-menu { grid-area: menu; }
+
+.mast-left {
+    grid-area: left;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.mast-date {
+    color: var(--mast-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* The logo on a marigold glow (the sun from the logo itself) */
+.mast-nameplate {
+    --logo-h: 112px;
+    grid-area: plate;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.25rem;
+}
+
+.mast-nameplate::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 50%;
+    width: 640px;
+    height: 200px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgba(240, 162, 2, 0.28), rgba(240, 162, 2, 0.08) 55%, transparent);
+    pointer-events: none;
+}
+
+/* Saffron and green rules continuing the rule inside the artwork.
+   Only on phones, where the logo has a row to itself. */
+.mast-rule {
+    display: none;
+    flex: 1;
+    max-width: 420px;
+    /* same thickness and height as the rule inside the artwork */
+    height: calc(var(--logo-h) * 0.06);
+    margin-top: calc(var(--logo-h) * 0.908);
+    border-radius: 99px;
+}
+
+.mast-rule.is-left {
+    background: linear-gradient(90deg, transparent, var(--saffron));
+}
+
+.mast-rule.is-right {
+    background: linear-gradient(90deg, #23A24F, transparent);
+}
+
+/* logo-wide.webp is trimmed to the artwork; its rule sits at 93.8% of the height */
 .mast-logo {
-    --h: 60px;
+    display: block;
+    flex-shrink: 0;
+    line-height: 0;
+    transition: transform 0.2s ease;
+}
+
+.mast-logo img {
+    display: block;
+    height: var(--logo-h);
+    width: auto;
+    max-width: none;
+}
+
+.mast-logo:hover {
+    transform: scale(1.03);
 }
 
 .mast-search {
     position: relative;
-    flex: 1;
-    max-width: 420px;
+    width: 100%;
+    max-width: 340px;
 }
 
 .mast-search input {
     width: 100%;
-    height: 42px;
+    height: 40px;
     padding: 0 1rem 0 2.5rem;
     border-radius: var(--r-pill);
     border: 1.5px solid rgba(255, 255, 255, 0.14);
@@ -57,10 +138,11 @@
 }
 
 .mast-actions {
+    grid-area: actions;
+    justify-self: end;
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    margin-left: auto;
 }
 
 .mast-link {
@@ -75,6 +157,7 @@
     color: var(--mast-text);
     font-size: 0.975rem;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
 }
 
@@ -507,7 +590,56 @@
 
 /* ---------- Responsive ---------- */
 
+/* Icon-only text buttons (label kept for screen readers): used on narrower
+   desktops, and for admins, who have one more button */
+.mast-actions.is-admin .mast-link {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+}
+
+.mast-actions.is-admin .mast-link span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .mast-nameplate {
+        --logo-h: 96px;
+    }
+
+    .mast-link {
+        width: 40px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .mast-link span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}
+
+/* Tablets and phones: controls on top, logo on its own row below */
 @media (max-width: 1023px) {
+    .mast-inner {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            'menu left actions'
+            'plate plate plate';
+        column-gap: 0.5rem;
+        padding-top: 6px;
+        padding-bottom: 0;
+    }
+
     .mast-menu {
         display: inline-grid;
         margin-left: -0.5rem;
@@ -522,13 +654,43 @@
         display: inline-grid;
     }
 
-    .mast-inner {
-        gap: 0.5rem;
-        min-height: 60px;
+    .mast-date {
+        font-size: 0.85rem;
     }
 
+    .mast-nameplate {
+        --logo-h: 96px;
+        padding: 8px 0 10px;
+    }
+
+    .mast-nameplate::before {
+        width: 360px;
+        height: 130px;
+    }
+
+    .mast-rule {
+        display: block;
+    }
+}
+
+@media (max-width: 560px) {
+    .mast-date {
+        display: none;
+    }
+
+    .mast-nameplate {
+        /* as big as fits beside short rules on narrow phones */
+        --logo-h: min(84px, calc((100vw - 56px) / 3.8));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
     .mast-logo {
-        --h: 46px;
+        transition: none;
+    }
+
+    .mast-logo:hover {
+        transform: none;
     }
 }
 
