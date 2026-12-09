@@ -3,6 +3,7 @@ import { Mail, Lock, User as UserIcon, ArrowRight, CheckCircle } from 'lucide-re
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_URL from '../config/api';
+import { toast } from 'react-toastify';
 import '../pages/Login.css';
 
 const Register = () => {
@@ -22,10 +23,10 @@ const Register = () => {
 
         try {
             await axios.post(`${API_URL}/api/auth/register`, formData);
-            alert('Registration successful! Please login.');
+            toast.success('એકાઉન્ટ બની ગયું. હવે લૉગિન કરો.');
             navigate('/login');
         } catch (err) {
-            setError(err.response?.data?.message || 'Registration failed');
+            setError(err.response?.data?.message || 'એકાઉન્ટ ન બન્યું. ફરી પ્રયાસ કરો.');
         } finally {
             setLoading(false);
         }
@@ -36,13 +37,13 @@ const Register = () => {
             <div className="login-card">
                 {/* Header */}
                 <div className="login-header">
-                    <h2 className="login-title">Create Account</h2>
-                    <p className="login-subtitle">Join Bharat Swaraj to stay updated with latest news</p>
+                    <h1 className="login-title">એકાઉન્ટ બનાવો</h1>
+                    <p className="login-subtitle">ઈ-પેપર વાંચવા અને સમાચાર પર ટિપ્પણી લખવા માટે</p>
                 </div>
 
                 {/* Error Message */}
                 {error && (
-                    <div className="register-error">
+                    <div className="register-error" role="alert">
                         {error}
                     </div>
                 )}
@@ -50,13 +51,15 @@ const Register = () => {
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="login-form">
                     <div className="login-input-group">
-                        <label className="login-label">Username</label>
+                        <label className="login-label" htmlFor="reg-name">નામ</label>
                         <div className="login-input-wrapper">
                             <UserIcon size={18} className="login-input-icon" />
                             <input
                                 type="text"
+                                id="reg-name"
+                                autoComplete="name"
                                 className="login-input"
-                                placeholder="Choose a username"
+                                placeholder="ટિપ્પણીમાં આ નામ દેખાશે"
                                 value={formData.username}
                                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                                 required
@@ -65,11 +68,13 @@ const Register = () => {
                     </div>
 
                     <div className="login-input-group">
-                        <label className="login-label">Email Address</label>
+                        <label className="login-label" htmlFor="reg-email">ઈમેલ</label>
                         <div className="login-input-wrapper">
                             <Mail size={18} className="login-input-icon" />
                             <input
                                 type="email"
+                                id="reg-email"
+                                autoComplete="email"
                                 className="login-input"
                                 placeholder="you@example.com"
                                 value={formData.email}
@@ -80,52 +85,47 @@ const Register = () => {
                     </div>
 
                     <div className="login-input-group">
-                        <label className="login-label">Password</label>
+                        <label className="login-label" htmlFor="reg-password">પાસવર્ડ</label>
                         <div className="login-input-wrapper">
                             <Lock size={18} className="login-input-icon" />
                             <input
                                 type="password"
+                                id="reg-password"
+                                autoComplete="new-password"
                                 className="login-input"
-                                placeholder="Create a strong password"
+                                placeholder="નવો પાસવર્ડ"
                                 value={formData.password}
                                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                 required
-                                minLength={6}
+                                minLength={8}
                             />
                         </div>
-                        <p className="password-hint">Minimum 6 characters</p>
+                        <p className="password-hint">ઓછામાં ઓછા 8 અક્ષર</p>
                     </div>
 
                     <div className="register-features">
                         <div className="feature-item">
                             <CheckCircle size={16} />
-                            <span>Access to all news categories</span>
+                            <span>બધાં શહેરોનું ઈ-પેપર વાંચો</span>
                         </div>
                         <div className="feature-item">
                             <CheckCircle size={16} />
-                            <span>Save and bookmark articles</span>
-                        </div>
-                        <div className="feature-item">
-                            <CheckCircle size={16} />
-                            <span>Personalized news feed</span>
+                            <span>સમાચાર પર ટિપ્પણી લખો</span>
                         </div>
                     </div>
 
                     <button type="submit" className="login-submit-btn" disabled={loading}>
-                        <span>{loading ? 'Creating Account...' : 'Create Account'}</span>
+                        <span>{loading ? 'એકાઉન્ટ બની રહ્યું છે…' : 'એકાઉન્ટ બનાવો'}</span>
                         <ArrowRight size={18} />
                     </button>
                 </form>
 
                 {/* Footer */}
                 <div className="login-footer">
-                    <p>Already have an account? <Link to="/login" className="login-register-link">Sign in</Link></p>
+                    <p>પહેલેથી એકાઉન્ટ છે? <Link to="/login" className="login-register-link">લૉગિન કરો</Link></p>
                 </div>
             </div>
 
-            {/* Decorative Elements */}
-            <div className="login-decoration login-decoration-1"></div>
-            <div className="login-decoration login-decoration-2"></div>
         </div>
     );
 };

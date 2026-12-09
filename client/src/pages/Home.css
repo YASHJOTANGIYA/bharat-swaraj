@@ -1,154 +1,165 @@
-.home-container {
-    min-height: 100vh;
-    padding-bottom: 4rem;
-    max-width: 1440px;
-    margin: 0 auto;
-    padding-left: 2rem;
-    padding-right: 2rem;
+/* ---------- Top: lead story + latest list ---------- */
+
+.home-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    gap: 2.5rem;
+    padding-bottom: 2.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid var(--text);
 }
 
-@media (max-width: 768px) {
-    .home-container {
-        padding-left: 1rem;
-        padding-right: 1rem;
-        padding-top: 20px;
-    }
+.home-latest {
+    padding-left: 2.5rem;
+    border-left: 1px solid var(--line);
 }
 
-.home-header {
+.home-latest .section-title {
+    padding-bottom: 0.625rem;
+    margin-bottom: 0.875rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.home-latest .skeleton {
+    padding: 0.875rem 0;
+}
+
+/* ---------- Body: grid + widget rail ---------- */
+
+.home-body,
+.page-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 2.5rem;
+    align-items: start;
+}
+
+.widget-rail {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid #e2e8f0;
-    margin-top: 0;
-    position: relative;
+    flex-direction: column;
+    gap: 1.25rem;
 }
 
-/* Tabs Styles */
 .home-tabs {
     display: flex;
-    align-items: center;
     gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+    scrollbar-width: none;
 }
 
-.home-tab-btn {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: #64748b;
-    /* text-secondary */
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 0.5rem 0;
+.home-tab {
     position: relative;
-    transition: color 0.3s ease;
+    flex-shrink: 0;
+    padding: 0 0 0.75rem;
+    border: none;
+    background: none;
+    color: var(--text-3);
+    font-size: 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
 }
 
-.home-tab-btn:hover {
-    color: #0f172a;
-    /* text-primary */
+.home-tab:hover {
+    color: var(--text);
 }
 
-.home-tab-btn.active {
-    color: #0f172a;
-    /* text-primary */
+.home-tab.is-active {
+    color: var(--text);
 }
 
-.home-tab-btn.active::after {
+.home-tab.is-active::after {
     content: '';
     position: absolute;
-    bottom: -1px;
     left: 0;
-    width: 100%;
+    right: 0;
+    bottom: -1px;
     height: 3px;
-    background: linear-gradient(90deg, #2563eb, #3b82f6);
-    border-radius: 2px;
+    border-radius: 3px 3px 0 0;
+    background: var(--marigold);
 }
 
-.home-title {
-    display: none;
-    /* Hidden in favor of tabs */
+/* ---------- For you ---------- */
+
+.foryou-help {
+    color: var(--text-2);
+    margin-bottom: 0.875rem;
 }
 
-.home-icon {
-    color: #f97316;
-    filter: drop-shadow(0 2px 4px rgba(249, 115, 22, 0.15));
-}
-
-.home-subtitle {
-    color: #64748b;
-    font-size: 1.125rem;
-    font-weight: 500;
-}
-
-.home-trending-btn {
+.topic-chips {
     display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    padding: 0.625rem 1.125rem;
-    border-radius: 9999px;
-    background-color: #ffffff;
-    color: #0f172a;
-    font-weight: 700;
-    font-size: 0.875rem;
-    text-decoration: none;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
 }
 
-.home-trending-btn:hover {
-    background-color: #ffffff;
-    border-color: #2563eb;
-    color: #2563eb;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 10px -3px rgba(37, 99, 235, 0.12);
+.topic-chip {
+    padding: 0.4rem 1rem;
+    border-radius: var(--r-pill);
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.975rem;
+    font-weight: 600;
+    cursor: pointer;
 }
 
-/* Main Layout */
-.home-content-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 2.5rem;
+.topic-chip:hover {
+    border-color: var(--violet);
 }
 
-@media (min-width: 1024px) {
-    .home-content-wrapper {
-        display: grid;
-        grid-template-columns: 1fr 380px;
-        gap: 3.5rem;
-        align-items: start;
+.topic-chip.is-on {
+    background: var(--violet);
+    border-color: var(--violet);
+    color: #fff;
+}
+
+:root[data-theme='dark'] .topic-chip.is-on {
+    color: var(--ink);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1180px) {
+    .home-body,
+    .page-body {
+        grid-template-columns: minmax(0, 1fr) 290px;
+        gap: 2rem;
     }
 }
 
-/* News List (Single Column) */
-.home-news-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
+@media (max-width: 1023px) {
+    .home-top {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+    }
+
+    .home-latest {
+        padding-left: 0;
+        border-left: none;
+    }
+
+    .home-body,
+    .page-body {
+        grid-template-columns: 1fr;
+    }
+
+    .widget-rail {
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        margin-top: 1rem;
+    }
 }
 
-/* Sidebar */
-.home-sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    position: sticky;
-    top: 120px;
-}
+@media (max-width: 640px) {
+    .home-top {
+        padding-bottom: 1.75rem;
+        margin-bottom: 1.5rem;
+    }
 
-/* Loading & Empty States */
-.loading-container,
-.empty-state {
-    text-align: center;
-    padding: 6rem 0;
-    color: #94a3b8;
-    background: #f8fafc;
-    border-radius: 1.5rem;
-    border: 2px dashed #e2e8f0;
+    .widget-rail {
+        grid-template-columns: 1fr;
+    }
 }

@@ -1,48 +1,34 @@
 import React, { useEffect, useState } from 'react';
-import NewsCard from '../components/NewsCard';
 import axios from 'axios';
 import API_URL from '../config/api';
-import { TrendingUp } from 'lucide-react';
-import './Home.css';
+import NewsList from '../components/NewsList';
+import SEO from '../components/SEO';
 
+// Most-viewed stories
 const Trending = () => {
     const [newsItems, setNewsItems] = useState([]);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetchNews();
+        axios
+            .get(`${API_URL}/api/news?sort=-views&limit=24&isShort=false`)
+            .then((res) => setNewsItems(res.data.news || []))
+            .catch((err) => console.error('Error fetching news:', err))
+            .finally(() => setLoading(false));
     }, []);
 
-    const fetchNews = async () => {
-        try {
-            const res = await axios.get(`${API_URL}/api/news?sort=-views&limit=12`);
-            setNewsItems(res.data.news);
-        } catch (err) {
-            console.error('Error fetching news:', err);
-        }
-    };
-
     return (
-        <div className="home-container">
-            {/* Header */}
-            <div className="home-header">
-                <div>
-                    <h1 className="home-title">
-                        <TrendingUp className="home-icon" size={24} style={{ color: '#f97316' }} />
-                        Trending Now
-                    </h1>
-                </div>
-                <div style={{ padding: '0.5rem 1rem', background: 'rgba(249, 115, 22, 0.2)', border: '1px solid rgba(249, 115, 22, 0.3)', borderRadius: '9999px', fontSize: '0.875rem', fontWeight: 600, color: '#fb923c' }}>
-                    {newsItems.length} Trending
-                </div>
+        <>
+            <SEO title="ટ્રેન્ડિંગ સમાચાર" url="/trending" type="website" />
+            <div className="page-head">
+                <h1 className="page-title">સૌથી વધુ જોવાયેલા સમાચાર</h1>
             </div>
-
-            {/* News Grid */}
-            <div className="home-news-grid">
-                {newsItems.map(item => (
-                    <NewsCard key={item._id} news={item} />
-                ))}
-            </div>
-        </div>
+            <NewsList
+                items={newsItems}
+                loading={loading}
+                empty={<h2>હમણાં કોઈ ટ્રેન્ડિંગ સમાચાર નથી</h2>}
+            />
+        </>
     );
 };
 

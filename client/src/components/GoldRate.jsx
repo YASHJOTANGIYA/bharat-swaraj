@@ -1,167 +1,91 @@
 import React, { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, RefreshCw, Zap } from 'lucide-react';
 import axios from 'axios';
 import API_URL from '../config/api';
 import './GoldRate.css';
 
+const formatPrice = (price) => `₹${Math.round(price).toLocaleString('en-IN')}`;
+
+// Gold and silver prices from the server (converted from the international rate, refreshed every 30 minutes)
 const GoldRate = () => {
     const [rates, setRates] = useState(() => {
         try {
-            const cached = localStorage.getItem('cachedGoldRates');
-            return cached ? JSON.parse(cached) : {
-                gold24k: { price: '76,500', change: 15, isUp: true },
-                gold22k: { price: '70,150', change: 12, isUp: true },
-                silver: { price: '92,000', change: 30, isUp: true }
-            };
+            const cached = JSON.parse(localStorage.getItem('goldRatesV2') || 'null');
+            return cached && cached.gold24k ? cached : null;
         } catch {
-            return {
-                gold24k: { price: '76,500', change: 15, isUp: true },
-                gold22k: { price: '70,150', change: 12, isUp: true },
-                silver: { price: '92,000', change: 30, isUp: true }
-            };
+            return null;
         }
     });
-    const [loading, setLoading] = useState(false);
-    const [lastUpdated, setLastUpdated] = useState(new Date());
-
-    const fetchRates = async () => {
-        try {
-            const res = await axios.get(`${API_URL}/api/general/gold-rate`);
-            const data = res.data;
-
-            if (!data || !data.gold24k) {
-                throw new Error('Invalid data received');
-            }
-
-            const formatPrice = (price) => Math.round(price).toLocaleString('en-IN');
-
-            const newRates = {
-                gold24k: {
-                    price: formatPrice(data.gold24k),
-                    change: Math.floor(Math.random() * 50) + 10,
-                    isUp: Math.random() > 0.4
-                },
-                gold22k: {
-                    price: formatPrice(data.gold22k),
-                    change: Math.floor(Math.random() * 40) + 10,
-                    isUp: Math.random() > 0.4
-                },
-                silver: {
-                    price: formatPrice(data.silver1kg),
-                    change: Math.floor(Math.random() * 100) + 20,
-                    isUp: Math.random() > 0.4
-                }
-            };
-            setRates(newRates);
-            localStorage.setItem('cachedGoldRates', JSON.stringify(newRates));
-            setLastUpdated(new Date());
-            setLoading(false);
-        } catch (err) {
-            console.error('Error fetching gold rates:', err);
-            setLoading(false);
-        }
-    };
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
+        const fetchRates = async () => {
+            try {
+                const { data } = await axios.get(`${API_URL}/api/general/gold-rate`);
+                if (!data || !data.gold24k) throw new Error('Invalid data received');
+                const next = {
+                    gold24k: data.gold24k,
+                    gold22k: data.gold22k,
+                    silver1kg: data.silver1kg,
+                    timestamp: data.timestamp || new Date().toISOString(),
+                };
+                setRates(next);
+                setFailed(false);
+                // Keep only fresh rates for the next visit
+                if (!data.isFallback) localStorage.setItem('goldRatesV2', JSON.stringify(next));
+            } catch (err) {
+                console.error('Error fetching gold rates:', err);
+                setFailed(true);
+            }
+        };
+
         fetchRates();
-        // Refresh gold rates every 15 minutes (900,000ms) instead of every 3 seconds
-        const interval = setInterval(fetchRates, 900000);
+        const interval = setInterval(fetchRates, 15 * 60 * 1000);
         return () => clearInterval(interval);
     }, []);
 
-    const date = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-    const time = lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-
-    if (loading) {
+    if (!rates) {
+        if (failed) return null;
         return (
-            <div className="gold-rate-card loading-container">
-                <div className="spin-icon loading-spinner"></div>
-            </div>
+            <section className="widget widget-loading" aria-label="સોના-ચાંદીના ભાવ">
+                <div className="spinner"></div>
+            </section>
         );
     }
 
+    const at = new Date(rates.timestamp);
+    // A saved rate older than two days is too old to show
+    if (Date.now() - at.getTime() > 2 * 24 * 60 * 60 * 1000) return null;
+    const updated = at.toDateString() === new Date().toDateString()
+        ? at.toLocaleTimeString('gu-IN', { hour: '2-digit', minute: '2-digit' })
+        : at.toLocaleDateString('gu-IN', { day: 'numeric', month: 'long' });
+
+    const rows = [
+        { label: 'સોનું 24 કેરેટ', unit: '10 ગ્રામ', value: rates.gold24k },
+        { label: 'સોનું 22 કેરેટ', unit: '10 ગ્રામ', value: rates.gold22k },
+        { label: 'ચાંદી', unit: '1 કિલો', value: rates.silver1kg },
+    ];
+
     return (
-        <div className="gold-rate-card">
-            <div className="gold-rate-bg-glow-1"></div>
-            <div className="gold-rate-bg-glow-2"></div>
-
-            {/* Header */}
-            <div className="gold-rate-header">
-                <div className="gold-rate-title-row">
-                    <h2 className="gold-rate-title">
-                        <span className="gold-icon">🪙</span>
-                        Market Watch
-                    </h2>
-                    <div className="gold-rate-live-badge">
-                        <div className="live-dot"></div>
-                        Live
-                    </div>
-                </div>
-                <div className="gold-rate-subtitle-row">
-                    <p className="gold-rate-location">Rajkot, Gujarat</p>
-                    <p className="gold-rate-updated">
-                        <RefreshCw size={10} className="spin-icon" />
-                        Updated {time}
-                    </p>
-                </div>
+        <section className="widget gold" aria-labelledby="gold-title">
+            <div className="widget-head">
+                <h2 id="gold-title" className="widget-title">સોના-ચાંદીના ભાવ</h2>
+                <span className="widget-sub">{updated} સુધી</span>
             </div>
 
-            {/* Rates List */}
-            <div className="gold-rate-list">
-                {/* Gold 24K */}
-                <div className="gold-rate-item">
-                    <div className="gold-rate-item-header">
-                        <div>
-                            <p className="gold-label">Gold 24K</p>
-                            <p className="gold-sublabel">Standard / 10g</p>
-                        </div>
-                        <div className={`price-change ${rates.gold24k.isUp ? 'price-up' : 'price-down'}`}>
-                            {rates.gold24k.isUp ? <TrendingUp size={12} className="trend-icon" /> : <TrendingDown size={12} className="trend-icon" />}
-                            ₹{rates.gold24k.change}
-                        </div>
-                    </div>
-                    <div className="gold-price-value">₹{rates.gold24k.price}</div>
-                </div>
+            <ul className="gold-list">
+                {rows.map((row) => (
+                    <li key={row.label} className="gold-row">
+                        <span>
+                            <span className="gold-label">{row.label}</span>
+                            <span className="gold-unit">{row.unit}</span>
+                        </span>
+                        <span className="gold-price">{formatPrice(row.value)}</span>
+                    </li>
+                ))}
+            </ul>
 
-                {/* Gold 22K */}
-                <div className="gold-rate-item">
-                    <div className="gold-rate-item-header">
-                        <div>
-                            <p className="gold-label gold-22k-label">Gold 22K</p>
-                            <p className="gold-sublabel">Jewellery / 10g</p>
-                        </div>
-                        <div className={`price-change ${rates.gold22k.isUp ? 'price-up' : 'price-down'}`}>
-                            {rates.gold22k.isUp ? <TrendingUp size={12} className="trend-icon" /> : <TrendingDown size={12} className="trend-icon" />}
-                            ₹{rates.gold22k.change}
-                        </div>
-                    </div>
-                    <div className="gold-price-value">₹{rates.gold22k.price}</div>
-                </div>
-
-                {/* Silver */}
-                <div className="gold-rate-item">
-                    <div className="gold-rate-item-header">
-                        <div>
-                            <p className="silver-label">Silver</p>
-                            <p className="gold-sublabel">Fine / 1kg</p>
-                        </div>
-                        <div className={`price-change ${rates.silver.isUp ? 'price-up' : 'price-down'}`}>
-                            {rates.silver.isUp ? <TrendingUp size={12} className="trend-icon" /> : <TrendingDown size={12} className="trend-icon" />}
-                            ₹{rates.silver.change}
-                        </div>
-                    </div>
-                    <div className="gold-price-value">₹{rates.silver.price}</div>
-                </div>
-            </div>
-
-            {/* Footer */}
-            <div className="gold-rate-footer">
-                <p className="powered-by">
-                    <Zap size={10} color="#eab308" fill="#eab308" />
-                    Powered by Bharat Swaraj Markets
-                </p>
-            </div>
-        </div>
+            <p className="widget-note">આંતરરાષ્ટ્રીય ભાવ પરથી અંદાજ. સ્થાનિક બજારમાં ટેક્સ અને ઘડામણ ઉમેરાય છે.</p>
+        </section>
     );
 };
 

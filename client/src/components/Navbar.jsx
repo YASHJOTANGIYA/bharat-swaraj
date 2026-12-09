@@ -1,47 +1,54 @@
 import React from 'react';
-import { Search, User, Bell, ShieldCheck, Newspaper, X, Menu } from 'lucide-react';
+import { Search, User, Bell, ShieldCheck, Newspaper, X, Menu, Sun, Moon, LogOut, PenLine } from 'lucide-react';
 import API_URL from '../config/api';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { useTheme } from '../context/ThemeContext';
+import { NAV_CATEGORIES, categoryLabel, categoryPath, timeAgo } from '../utils/news';
 import './Navbar.css';
+
 const Navbar = ({ toggleSidebar }) => {
     const [user, setUser] = React.useState(null);
     const navigate = useNavigate();
     const location = useLocation();
+    const { theme, toggleTheme } = useTheme();
 
     React.useEffect(() => {
         const checkUser = () => {
-            const storedUser = localStorage.getItem('user');
-            if (storedUser) {
-                setUser(JSON.parse(storedUser));
-            } else {
+            try {
+                const storedUser = localStorage.getItem('user');
+                setUser(storedUser ? JSON.parse(storedUser) : null);
+            } catch {
                 setUser(null);
             }
         };
 
         checkUser();
-
-        const handleStorageChange = () => {
-            checkUser();
-        };
-
-        window.addEventListener('storage', handleStorageChange);
-        return () => window.removeEventListener('storage', handleStorageChange);
+        window.addEventListener('storage', checkUser);
+        return () => window.removeEventListener('storage', checkUser);
     }, []);
 
+    const [showCityModal, setShowCityModal] = React.useState(false);
+    const [searchQuery, setSearchQuery] = React.useState('');
+    const [selectedCity, setSelectedCity] = React.useState(null);
+    const [loginStep, setLoginStep] = React.useState('none'); // 'none', 'landing'
+    const [showMobileSearch, setShowMobileSearch] = React.useState(false);
+
     React.useEffect(() => {
-        // Check for redirect action whenever location changes
+        // After logging in to read the e-paper, open the city picker
         const searchParams = new URLSearchParams(location.search);
         if (searchParams.get('action') === 'econtent') {
-            // Clear the query param
             window.history.replaceState({}, '', '/');
-            // We need to wait for user state to be set, but it should be synchronous from localStorage
-            const storedUser = localStorage.getItem('user');
-            if (storedUser) {
+            if (localStorage.getItem('user')) {
                 setShowCityModal(true);
             }
         }
     }, [location]);
+
+    // Close the mobile search when the page changes
+    React.useEffect(() => {
+        setShowMobileSearch(false);
+    }, [location.pathname]);
 
     const handleLogout = () => {
         localStorage.removeItem('token');
@@ -50,11 +57,6 @@ const Navbar = ({ toggleSidebar }) => {
         window.dispatchEvent(new Event('storage'));
         navigate('/login');
     };
-
-    const [showCityModal, setShowCityModal] = React.useState(false);
-    const [searchQuery, setSearchQuery] = React.useState('');
-    const [selectedCity, setSelectedCity] = React.useState(null);
-    const [loginStep, setLoginStep] = React.useState('none'); // 'none', 'landing'
 
     const cities = [
         'Ahmedabad', 'NRG', 'Surat', 'Vadodara', 'Rajkot', 'Bhavnagar',
@@ -94,15 +96,9 @@ const Navbar = ({ toggleSidebar }) => {
 
     const [notifications, setNotifications] = React.useState([]);
     const [showNotifications, setShowNotifications] = React.useState(false);
-    const [lastNotificationId, setLastNotificationId] = React.useState(null);
-    const [hasFetched, setHasFetched] = React.useState(false);
-
-    React.useEffect(() => {
-        fetchNotifications();
-        // Poll for notifications every 3 minutes instead of every 3 seconds to preserve server performance
-        const interval = setInterval(fetchNotifications, 180000);
-        return () => clearInterval(interval);
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // Refs, not state: the polling timer must always see the latest values
+    const lastNotificationId = React.useRef(null);
+    const hasFetched = React.useRef(false);
 
     const fetchNotifications = async () => {
         try {
@@ -113,43 +109,44 @@ const Navbar = ({ toggleSidebar }) => {
 
                 if (data.length > 0) {
                     const latest = data[0];
-                    // Show toast only if it's not the first fetch and the ID is new
-                    if (hasFetched && (!lastNotificationId || latest._id !== lastNotificationId)) {
+                    // Show a toast only for a notification that arrived after the page loaded
+                    if (hasFetched.current && latest._id !== lastNotificationId.current) {
                         toast(
-                            <div className="mac-notification-container" onClick={() => navigate(latest.link)}>
-                                <div className="mac-image-container">
-                                    {latest.image ? (
-                                        <img src={`${API_URL}${latest.image}`} alt="" onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'block'; }} />
-                                    ) : null}
-                                    <Newspaper size={24} style={{ display: latest.image ? 'none' : 'block' }} />
-                                </div>
-                                <div className="mac-content">
-                                    <div className="mac-title">Bharat Swaraj</div>
-                                    <p className="mac-message">{latest.message}</p>
+                            <div className="news-toast" onClick={() => navigate(latest.link)}>
+                                <span className="news-toast-mark" aria-hidden="true"><Newspaper size={18} /></span>
+                                <div>
+                                    <div className="news-toast-title">ભારત સ્વરાજ</div>
+                                    <p className="news-toast-message">{latest.message}</p>
                                 </div>
                             </div>,
                             {
-                                className: 'mac-toast dark-theme-toast',
-                                bodyClassName: 'mac-toast-body',
+                                className: 'news-toast-shell',
                                 hideProgressBar: true,
                                 closeButton: false,
                                 autoClose: 5000,
-                                position: "top-right"
+                                position: 'top-right'
                             }
                         );
                     }
-                    setLastNotificationId(latest._id);
+                    lastNotificationId.current = latest._id;
                 }
-                setHasFetched(true);
+                hasFetched.current = true;
             }
         } catch (error) {
             console.error('Error fetching notifications:', error);
         }
     };
 
+    React.useEffect(() => {
+        fetchNotifications();
+        // Poll every 3 minutes to keep load on the server low
+        const interval = setInterval(fetchNotifications, 180000);
+        return () => clearInterval(interval);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
     const handleNotificationClick = () => {
         if (!showNotifications) {
-            fetchNotifications(); // Fetch fresh notifications when opening
+            fetchNotifications();
         }
         setShowNotifications(!showNotifications);
     };
@@ -164,146 +161,177 @@ const Navbar = ({ toggleSidebar }) => {
         }
     };
 
+    const searchForm = (extraClass = '') => (
+        <form onSubmit={handleSearch} className={`mast-search ${extraClass}`} role="search">
+            <Search size={18} className="mast-search-icon" aria-hidden="true" />
+            <input
+                type="search"
+                placeholder="સમાચાર શોધો"
+                aria-label="સમાચાર શોધો"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+            />
+        </form>
+    );
+
     return (
         <>
-            <nav className="navbar">
-                {/* Left Section */}
-                <div className="navbar-left">
-                    <button className="navbar-menu-btn" onClick={toggleSidebar}>
-                        <Menu size={24} />
-                    </button>
-                    <Link to="/" className="navbar-logo">
-                        <img
-                            src="/logo.png"
-                            alt="Bharat Swaraj"
-                            className="navbar-logo-image"
-                        />
-                    </Link>
-                </div>
-
-                {/* Center Section */}
-                <div className="navbar-search-container">
-                    <form onSubmit={handleSearch} className="navbar-search-wrapper">
-                        <input
-                            type="text"
-                            placeholder="Search for news, topics..."
-                            className="navbar-search-input"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                        <Search size={18} className="navbar-search-icon" />
-                    </form>
-                </div>
-
-                {/* Right Section */}
-                <div className="navbar-right">
-                    <Link to="/category/Editorial" className="navbar-econtent-btn" style={{ backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--primary-color)', color: 'var(--primary-color)' }}>
-                        <Newspaper size={18} />
-                        <span>Editorial Articles</span>
-                    </Link>
-
-                    <button onClick={handleEContentClick} className="navbar-econtent-btn">
-                        <Newspaper size={18} />
-                        <span>E-Content</span>
+            <header className="masthead">
+                <div className="mast-inner">
+                    <button className="mast-icon-btn mast-menu" onClick={toggleSidebar} aria-label="મેનુ ખોલો">
+                        <Menu size={22} />
                     </button>
 
-                    {user?.role === 'admin' && (
-                        <Link to="/admin" className="navbar-admin-link">
-                            <ShieldCheck size={18} />
-                            <span>Admin</span>
+                    <Link to="/" className="mast-logo logo-crop" aria-label="ભારત સ્વરાજ હોમ">
+                        <img src="/logo.png" alt="ભારત સ્વરાજ" width="150" height="100" />
+                    </Link>
+
+                    {searchForm('mast-search-desktop')}
+
+                    <div className="mast-actions">
+                        <Link to="/category/editorial" className="mast-link">
+                            <PenLine size={17} />
+                            <span>તંત્રીલેખ</span>
                         </Link>
-                    )}
 
-                    <div className="notification-wrapper">
-                        <button className="navbar-bell-btn" onClick={handleNotificationClick}>
-                            <Bell size={22} />
-                            {notifications.length > 0 && <span className="navbar-notification-dot"></span>}
+                        <button onClick={handleEContentClick} className="mast-link mast-epaper">
+                            <Newspaper size={17} />
+                            <span>ઈ-પેપર</span>
                         </button>
 
-                        {showNotifications && (
-                            <div className="notification-dropdown">
-                                <div className="notification-header">
-                                    <h3>Notifications</h3>
-                                    <button onClick={() => setShowNotifications(false)}><X size={16} /></button>
-                                </div>
-                                <div className="notification-list">
-                                    {notifications.length > 0 ? (
-                                        notifications.map((notif) => (
-                                            <div key={notif._id} className={`notification-item ${!notif.isRead ? 'unread' : ''}`}>
-                                                <div className="notification-icon">
-                                                    {notif.type === 'news' ? <div className="dot news-dot"></div> : <div className="dot econtent-dot"></div>}
-                                                </div>
-                                                <div className="notification-content">
-                                                    <p>{notif.message}</p>
-                                                    <span className="notification-time">
-                                                        {new Date(notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {user?.role === 'admin' && (
+                            <Link to="/admin" className="mast-link">
+                                <ShieldCheck size={17} />
+                                <span>Admin</span>
+                            </Link>
+                        )}
+
+                        <button
+                            className="mast-icon-btn mast-search-toggle"
+                            onClick={() => setShowMobileSearch((v) => !v)}
+                            aria-label="શોધો"
+                            aria-expanded={showMobileSearch}
+                        >
+                            {showMobileSearch ? <X size={20} /> : <Search size={20} />}
+                        </button>
+
+                        <button
+                            className="mast-icon-btn"
+                            onClick={toggleTheme}
+                            aria-label={theme === 'dark' ? 'લાઇટ મોડ' : 'ડાર્ક મોડ'}
+                            title={theme === 'dark' ? 'લાઇટ મોડ' : 'ડાર્ક મોડ'}
+                        >
+                            {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+                        </button>
+
+                        <div className="notification-wrapper">
+                            <button
+                                className="mast-icon-btn"
+                                onClick={handleNotificationClick}
+                                aria-label="સૂચનાઓ"
+                                aria-expanded={showNotifications}
+                            >
+                                <Bell size={20} />
+                                {notifications.length > 0 && <span className="mast-dot" aria-hidden="true"></span>}
+                            </button>
+
+                            {showNotifications && (
+                                <div className="notification-dropdown">
+                                    <div className="notification-header">
+                                        <h3>સૂચનાઓ</h3>
+                                        <button onClick={() => setShowNotifications(false)} aria-label="બંધ કરો"><X size={16} /></button>
+                                    </div>
+                                    <div className="notification-list">
+                                        {notifications.length > 0 ? (
+                                            notifications.map((notif) => (
+                                                <Link
+                                                    key={notif._id}
+                                                    to={notif.link || '/'}
+                                                    className="notification-item"
+                                                    onClick={() => setShowNotifications(false)}
+                                                >
+                                                    <span className={`notification-kind ${notif.type === 'econtent' ? 'is-paper' : ''}`} aria-hidden="true"></span>
+                                                    <span className="notification-content">
+                                                        <span className="notification-message">{notif.message}</span>
+                                                        <span className="notification-time">{timeAgo(notif.createdAt)}</span>
                                                     </span>
-                                                </div>
-                                                {notif.link && (
-                                                    <Link to={notif.link} className="notification-link" onClick={() => setShowNotifications(false)}>
-                                                        View
-                                                    </Link>
-                                                )}
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <div className="no-notifications">No new notifications</div>
-                                    )}
+                                                </Link>
+                                            ))
+                                        ) : (
+                                            <div className="no-notifications">હમણાં કોઈ નવી સૂચના નથી</div>
+                                        )}
+                                    </div>
                                 </div>
+                            )}
+                        </div>
+
+                        {user ? (
+                            <div className="mast-user">
+                                <span className="mast-avatar" title={user.username} aria-hidden="true">
+                                    {(user.username || '?').trim().charAt(0).toUpperCase()}
+                                </span>
+                                <button onClick={handleLogout} className="mast-icon-btn" aria-label="લૉગઆઉટ" title="લૉગઆઉટ">
+                                    <LogOut size={19} />
+                                </button>
                             </div>
+                        ) : (
+                            <Link to="/login" className="btn btn-sun mast-login">
+                                <User size={17} />
+                                <span>લૉગિન</span>
+                            </Link>
                         )}
                     </div>
+                </div>
 
-                    <div className="navbar-divider"></div>
+                {showMobileSearch && <div className="mast-search-row">{searchForm()}</div>}
+                <div className="tricolour" aria-hidden="true"><span></span><span></span><span></span></div>
+            </header>
 
-                    {user ? (
-                        <div className="navbar-user-menu" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                            <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Hi, {user.username}</span>
-                            <button onClick={handleLogout} className="btn btn-outline" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}>
-                                Logout
-                            </button>
-                        </div>
-                    ) : (
-                        <Link to="/login" className="btn btn-primary">
-                            <User size={18} />
-                            <span>Login</span>
-                        </Link>
-                    )}
+            <nav className="section-bar" aria-label="વિભાગો">
+                <div className="section-bar-inner">
+                    <NavLink to="/" end className="section-link">મુખ્ય</NavLink>
+                    {NAV_CATEGORIES.map((cat) => (
+                        <NavLink key={cat} to={categoryPath(cat)} className="section-link">
+                            {categoryLabel(cat)}
+                        </NavLink>
+                    ))}
+                    <NavLink to="/trending" className="section-link">ટ્રેન્ડિંગ</NavLink>
+                    <NavLink to="/shorts" className="section-link">શોર્ટ્સ</NavLink>
                 </div>
             </nav>
 
-            {/* Login Flow Modals */}
+            {/* E-paper: ask to log in first */}
             {loginStep === 'landing' && (
-                <div className="city-modal-overlay">
-                    <div className="login-modal-landing" onClick={e => e.stopPropagation()}>
-                        <button onClick={closeAllModals} className="city-modal-close-absolute">
-                            <X size={24} />
+                <div className="city-modal-overlay" onClick={closeAllModals}>
+                    <div className="login-modal-landing" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="epaper-title">
+                        <button onClick={closeAllModals} className="city-modal-close-absolute" aria-label="બંધ કરો">
+                            <X size={22} />
                         </button>
                         <div className="login-landing-content">
-                            <h2>Welcome to Bharat Swaraj e-paper.</h2>
-                            <p>Access to e-papers from 40 cities of Gujarat and Mumbai</p>
-                            <div className="login-landing-image-placeholder">
-                                <Newspaper size={48} />
+                            <div className="login-landing-image-placeholder" aria-hidden="true">
+                                <Newspaper size={40} />
                             </div>
-                            <button className="login-action-btn" onClick={handleLoginToRead}>
-                                Login to read
+                            <h2 id="epaper-title">ભારત સ્વરાજ ઈ-પેપર</h2>
+                            <p>ગુજરાત અને મુંબઈના શહેરોની આવૃત્તિ ઓનલાઇન વાંચો. વાંચવા માટે લૉગિન કરો.</p>
+                            <button className="btn btn-sun login-action-btn" onClick={handleLoginToRead}>
+                                લૉગિન કરીને વાંચો
                             </button>
                         </div>
                     </div>
                 </div>
             )}
 
-            {/* City Selection Modal */}
+            {/* E-paper: city picker */}
             {showCityModal && (
-                <div className="city-modal-overlay">
-                    <div className="city-modal" onClick={e => e.stopPropagation()}>
+                <div className="city-modal-overlay" onClick={closeAllModals}>
+                    <div className="city-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="city-title">
                         <div className="city-modal-header">
-                            <h3>Select city</h3>
+                            <h3 id="city-title">શહેર પસંદ કરો</h3>
                             <div className="city-search-wrapper">
-                                <Search size={16} className="city-search-icon" />
+                                <Search size={16} className="city-search-icon" aria-hidden="true" />
                                 <input
                                     type="text"
-                                    placeholder="Search the city"
+                                    placeholder="શહેર શોધો"
                                     className="city-search-input"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -311,32 +339,31 @@ const Navbar = ({ toggleSidebar }) => {
                             </div>
                         </div>
 
-                        <div className="city-grid-container">
-                            <div className="city-grid">
-                                {filteredCities.map(city => (
-                                    <button
-                                        key={city}
-                                        className={`city-btn ${selectedCity === city ? 'selected' : ''}`}
-                                        onClick={() => setSelectedCity(city)}
-                                    >
-                                        {city} <span className="city-plus">+</span>
-                                    </button>
-                                ))}
-                            </div>
+                        <div className="city-grid">
+                            {filteredCities.map(city => (
+                                <button
+                                    key={city}
+                                    className={`city-btn ${selectedCity === city ? 'selected' : ''}`}
+                                    onClick={() => setSelectedCity(city)}
+                                    aria-pressed={selectedCity === city}
+                                >
+                                    {city}
+                                </button>
+                            ))}
                         </div>
 
                         <div className="city-modal-footer">
                             <button
-                                className="city-submit-btn"
+                                className="btn btn-primary"
                                 onClick={handleCitySubmit}
                                 disabled={!selectedCity}
                             >
-                                Go ahead.
+                                {selectedCity ? `${selectedCity} ઈ-પેપર ખોલો` : 'શહેર પસંદ કરો'}
                             </button>
                         </div>
 
-                        <button onClick={closeAllModals} className="city-modal-close-absolute">
-                            <X size={24} />
+                        <button onClick={closeAllModals} className="city-modal-close-absolute" aria-label="બંધ કરો">
+                            <X size={22} />
                         </button>
                     </div>
                 </div>

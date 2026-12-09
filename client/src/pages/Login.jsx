@@ -12,7 +12,8 @@ const Login = () => {
         password: ''
     });
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
+    // Show messages passed in the URL, e.g. "Session expired" or a Google login error
+    const [error, setError] = useState(() => new URLSearchParams(window.location.search).get('error') || '');
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -32,11 +33,14 @@ const Login = () => {
 
             if (redirect === 'econtent') {
                 navigate('/?action=econtent');
+            } else if (redirect && redirect.startsWith('/') && !redirect.startsWith('//')) {
+                // Only same-site paths, so the link cannot send users to another website
+                navigate(redirect);
             } else {
                 navigate('/');
             }
         } catch (err) {
-            setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
+            setError(err.response?.data?.message || 'લૉગિન ન થયું. ઈમેલ અને પાસવર્ડ તપાસો.');
         } finally {
             setLoading(false);
         }
@@ -47,13 +51,13 @@ const Login = () => {
             <div className="login-card">
                 {/* Header */}
                 <div className="login-header">
-                    <h2 className="login-title">Welcome Back</h2>
-                    <p className="login-subtitle">Sign in to access your Bharat Swaraj account</p>
+                    <h1 className="login-title">લૉગિન કરો</h1>
+                    <p className="login-subtitle">ઈ-પેપર વાંચવા અને ટિપ્પણી લખવા માટે</p>
                 </div>
 
                 {/* Error Message */}
                 {error && (
-                    <div className="register-error" style={{ marginBottom: '1rem', color: '#ef4444', background: 'rgba(239, 68, 68, 0.1)', padding: '0.75rem', borderRadius: '0.5rem', fontSize: '0.875rem' }}>
+                    <div className="register-error" role="alert">
                         {error}
                     </div>
                 )}
@@ -61,11 +65,13 @@ const Login = () => {
                 {/* Form */}
                 <form className="login-form" onSubmit={handleSubmit}>
                     <div className="login-input-group">
-                        <label className="login-label">Email Address</label>
+                        <label className="login-label" htmlFor="login-email">ઈમેલ</label>
                         <div className="login-input-wrapper">
                             <Mail size={18} className="login-input-icon" />
                             <input
                                 type="email"
+                                id="login-email"
+                                autoComplete="email"
                                 className="login-input"
                                 placeholder="you@example.com"
                                 value={formData.email}
@@ -76,13 +82,15 @@ const Login = () => {
                     </div>
 
                     <div className="login-input-group">
-                        <label className="login-label">Password</label>
+                        <label className="login-label" htmlFor="login-password">પાસવર્ડ</label>
                         <div className="login-input-wrapper">
                             <Lock size={18} className="login-input-icon" />
                             <input
                                 type="password"
+                                id="login-password"
+                                autoComplete="current-password"
                                 className="login-input"
-                                placeholder="••••••••"
+                                placeholder="તમારો પાસવર્ડ"
                                 value={formData.password}
                                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                 required
@@ -90,22 +98,14 @@ const Login = () => {
                         </div>
                     </div>
 
-                    <div className="login-options">
-                        <label className="login-checkbox">
-                            <input type="checkbox" />
-                            <span>Remember me</span>
-                        </label>
-                        <a href="#" className="login-forgot">Forgot password?</a>
-                    </div>
-
                     <button type="submit" className="login-submit-btn" disabled={loading}>
-                        <span>{loading ? 'Signing In...' : 'Sign In'}</span>
+                        <span>{loading ? 'લૉગિન થઈ રહ્યું છે…' : 'લૉગિન કરો'}</span>
                         <ArrowRight size={18} />
                     </button>
 
                     {/* Divider */}
                     <div className="login-divider">
-                        <span>OR</span>
+                        <span>અથવા</span>
                     </div>
 
                     {/* Google Sign In Button */}
@@ -120,19 +120,16 @@ const Login = () => {
                             <path d="M3.96409 10.7098C3.78409 10.1698 3.68182 9.59301 3.68182 8.99983C3.68182 8.40665 3.78409 7.82983 3.96409 7.28983V4.95801H0.957273C0.347727 6.17301 0 7.54755 0 8.99983C0 10.4521 0.347727 11.8266 0.957273 13.0416L3.96409 10.7098Z" fill="#FBBC05" />
                             <path d="M8.99976 3.57955C10.3211 3.57955 11.5075 4.03364 12.4402 4.92545L15.0216 2.34409C13.4629 0.891818 11.4257 0 8.99976 0C5.48158 0 2.43794 2.01682 0.957031 4.95818L3.96385 7.29C4.67158 5.16273 6.65567 3.57955 8.99976 3.57955Z" fill="#EA4335" />
                         </svg>
-                        <span>Continue with Google</span>
+                        <span>Google થી લૉગિન કરો</span>
                     </button>
                 </form>
 
                 {/* Footer */}
                 <div className="login-footer">
-                    <p>Don't have an account? <Link to="/register" className="login-register-link">Create one</Link></p>
+                    <p>નવા છો? <Link to="/register" className="login-register-link">એકાઉન્ટ બનાવો</Link></p>
                 </div>
             </div>
 
-            {/* Decorative Elements */}
-            <div className="login-decoration login-decoration-1"></div>
-            <div className="login-decoration login-decoration-2"></div>
         </div>
     );
 };

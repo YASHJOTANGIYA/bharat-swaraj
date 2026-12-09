@@ -1,86 +1,93 @@
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
 import API_URL from '../config/api';
-import NewsCard from '../components/NewsCard';
-import Weather from '../components/Weather';
-import Horoscope from '../components/Horoscope';
-import LiveTV from '../components/LiveTV';
-import GoldRate from '../components/GoldRate';
-import { Tag } from 'lucide-react';
-import { usePageTitle } from '../hooks/usePageTitle';
-import '../pages/Home.css';
+import NewsList from '../components/NewsList';
+import WidgetRail from '../components/WidgetRail';
+import SEO from '../components/SEO';
+import { categoryLabel } from '../utils/news';
+import './Home.css';
+
+const PAGE_SIZE = 24;
 
 const Category = () => {
     const { category } = useParams();
-    const categoryName = category.charAt(0).toUpperCase() + category.slice(1);
-    usePageTitle(`${categoryName} News`);
+    const label = categoryLabel(category);
 
     const [newsItems, setNewsItems] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [page, setPage] = useState(1);
+    const [total, setTotal] = useState(0);
+    const [totalPages, setTotalPages] = useState(1);
+
+    const fetchPage = async (pageNum) => {
+        const res = await axios.get(`${API_URL}/api/news`, {
+            params: { category, page: pageNum, limit: PAGE_SIZE, isShort: false },
+        });
+        setTotal(res.data.totalNews || 0);
+        setTotalPages(res.data.totalPages || 1);
+        setPage(pageNum);
+        return res.data.news || [];
+    };
 
     useEffect(() => {
-        fetchCategoryNews();
-    }, [category]);
-
-    const fetchCategoryNews = async () => {
+        let cancelled = false;
         setLoading(true);
+        setNewsItems([]);
+        fetchPage(1)
+            .then((items) => !cancelled && setNewsItems(items))
+            .catch((err) => console.error('Error fetching news:', err))
+            .finally(() => !cancelled && setLoading(false));
+        return () => {
+            cancelled = true;
+        };
+    }, [category]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const loadMore = async () => {
+        setLoadingMore(true);
         try {
-            const res = await axios.get(`${API_URL}/api/news?category=${category}`);
-            setNewsItems(res.data.news);
+            const items = await fetchPage(page + 1);
+            setNewsItems((prev) => [...prev, ...items]);
         } catch (err) {
             console.error('Error fetching news:', err);
-            setNewsItems([]);
         } finally {
-            setLoading(false);
+            setLoadingMore(false);
         }
     };
 
     return (
-        <div className="home-container">
-            {/* Header */}
-            <div className="admin-header" style={{ marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(51, 65, 85, 0.5)' }}>
-                <div>
-                    <h1 className="home-title" style={{ fontSize: '1.5rem', fontWeight: 700, gap: '0.5rem', marginBottom: 0 }}>
-                        <Tag className="home-icon" size={24} style={{ color: '#60a5fa' }} />
-                        {categoryName} News
-                    </h1>
-                </div>
-                <div style={{ padding: '0.5rem 1rem', background: 'rgba(59, 130, 246, 0.2)', border: '1px solid rgba(59, 130, 246, 0.3)', borderRadius: '9999px', fontSize: '0.875rem', fontWeight: 600, color: '#60a5fa' }}>
-                    {newsItems.length} {newsItems.length === 1 ? 'Article' : 'Articles'}
-                </div>
+        <>
+            <SEO title={`${label} સમાચાર`} url={`/category/${category}`} type="website" />
+            <div className="page-head">
+                <h1 className="page-title">{label}</h1>
+                {!loading && total > 0 && <span className="page-count">{total} સમાચાર</span>}
             </div>
 
-            <div className="home-content-wrapper">
-                {/* Main News Column */}
-                <div className="home-main-column">
-                    {loading ? (
-                        <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
-                            Loading...
-                        </div>
-                    ) : newsItems.length > 0 ? (
-                        <div className="home-news-grid">
-                            {newsItems.map(item => (
-                                <NewsCard key={item._id} news={item} />
-                            ))}
-                        </div>
-                    ) : (
-                        <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
-                            <p style={{ fontSize: '1.125rem', marginBottom: '0.5rem' }}>No articles found in this category</p>
-                            <p style={{ fontSize: '0.875rem' }}>Check back later for updates</p>
+            <div className="page-body">
+                <div>
+                    <NewsList
+                        items={newsItems}
+                        loading={loading}
+                        empty={
+                            <>
+                                <h2>{label} વિભાગમાં હજુ સમાચાર નથી</h2>
+                                <p>બીજા વિભાગ જુઓ અથવા મુખ્ય પાના પરના તાજા સમાચાર વાંચો.</p>
+                                <Link to="/" className="btn btn-primary">તાજા સમાચાર જુઓ</Link>
+                            </>
+                        }
+                    />
+                    {!loading && page < totalPages && (
+                        <div className="load-more">
+                            <button className="btn btn-outline" onClick={loadMore} disabled={loadingMore}>
+                                {loadingMore ? 'લોડ થઈ રહ્યું છે…' : 'વધુ સમાચાર જુઓ'}
+                            </button>
                         </div>
                     )}
                 </div>
-
-                {/* Sidebar Widgets */}
-                <div className="home-sidebar">
-                    <Weather />
-                    <Horoscope />
-                    <LiveTV />
-                    <GoldRate />
-                </div>
+                <WidgetRail />
             </div>
-        </div>
+        </>
     );
 };
 

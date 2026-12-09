@@ -3,6 +3,12 @@ const router = express.Router();
 const News = require('../models/News');
 const Notification = require('../models/Notification');
 const { getNewsById, deleteNews } = require('../controllers/newsController');
+const { requireAdmin } = require('../middleware/auth');
+const { escapeRegex, cleanSearch, isObjectId } = require('../utils/safeQuery');
+
+// Only these fields may be used with ?sort=
+const SORTABLE_FIELDS = ['createdAt', 'publishedAt', 'views', 'title'];
+const MAX_LIMIT = 100;
 
 // Get all news with optional filters
 router.get('/', async (req, res) => {
@@ -13,13 +19,13 @@ router.get('/', async (req, res) => {
 
         // Filter by specific IDs
         if (ids) {
-            const idList = ids.split(',');
+            const idList = String(ids).split(',').filter(isObjectId).slice(0, MAX_LIMIT);
             query._id = { $in: idList };
         }
 
         // Search functionality
         if (search) {
-            const searchRegex = new RegExp(search, 'i');
+            const searchRegex = new RegExp(escapeRegex(cleanSearch(search)), 'i');
             andConditions.push({
                 $or: [
                     { title: searchRegex },
@@ -32,11 +38,11 @@ router.get('/', async (req, res) => {
 
         // Filter by category if provided
         if (category) {
-            query.category = { $regex: new RegExp(`^${category}$`, 'i') }; // Case-insensitive match
+            query.category = { $regex: new RegExp(`^${escapeRegex(cleanSearch(category, 50))}$`, 'i') }; // Case-insensitive match
         }
 
         // Exclude specific ID (useful for "Related News" to exclude current article)
-        if (exclude) {
+        if (exclude && isObjectId(exclude)) {
             if (query._id) {
                 query._id.$ne = exclude;
             } else {
@@ -66,10 +72,12 @@ router.get('/', async (req, res) => {
         }
 
         let sortOption = { createdAt: -1 };
-        if (req.query.sort) {
+        if (typeof req.query.sort === 'string') {
             const sortField = req.query.sort.replace('-', '');
             const sortOrder = req.query.sort.startsWith('-') ? -1 : 1;
-            sortOption = { [sortField]: sortOrder };
+            if (SORTABLE_FIELDS.includes(sortField)) {
+                sortOption = { [sortField]: sortOrder };
+            }
         }
 
         let newsQuery = News.find(query).lean().sort(sortOption);
@@ -80,8 +88,8 @@ router.get('/', async (req, res) => {
         }
 
         // Pagination
-        const page = parseInt(req.query.page) || 1;
-        const limitVal = parseInt(req.query.limit) || 20;
+        const page = Math.max(parseInt(req.query.page) || 1, 1);
+        const limitVal = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), MAX_LIMIT);
         const skip = (page - 1) * limitVal;
 
         const totalNews = await News.countDocuments(query);
@@ -102,8 +110,8 @@ router.get('/', async (req, res) => {
     }
 });
 
-// Add new news
-router.post('/', async (req, res) => {
+// Add new news (admin only)
+router.post('/', requireAdmin, async (req, res) => {
     const news = new News({
         title: req.body.title,
         summary: req.body.summary,
@@ -111,7 +119,7 @@ router.post('/', async (req, res) => {
         category: req.body.category,
         image: req.body.image,
         video: req.body.video,
-        author: req.body.author
+        author: req.body.author || req.user.username
     });
 
     try {
@@ -133,6 +141,6 @@ router.post('/', async (req, res) => {
 });
 
 router.get('/:id', getNewsById);
-router.delete('/:id', deleteNews);
+router.delete('/:id', requireAdmin, deleteNews);
 
 module.exports = router;

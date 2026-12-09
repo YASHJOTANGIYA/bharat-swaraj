@@ -2,11 +2,13 @@ const express = require('express');
 const router = express.Router();
 const EContent = require('../models/EContent');
 const Notification = require('../models/Notification');
+const { requireAdmin } = require('../middleware/auth');
+const { escapeRegex, cleanSearch, isObjectId } = require('../utils/safeQuery');
 
 // Get all e-content for a city
 router.get('/:city', async (req, res) => {
     try {
-        const { city } = req.params;
+        const city = escapeRegex(cleanSearch(req.params.city, 50));
         const eContents = await EContent.find({ city: { $regex: new RegExp(`^${city}$`, 'i') } }).sort({ date: -1 });
         res.json(eContents);
     } catch (err) {
@@ -14,8 +16,8 @@ router.get('/:city', async (req, res) => {
     }
 });
 
-// Add new e-content
-router.post('/', async (req, res) => {
+// Add new e-content (admin only)
+router.post('/', requireAdmin, async (req, res) => {
     try {
         const { city, title, pdfUrl, date } = req.body;
         const newEContent = new EContent({
@@ -40,10 +42,11 @@ router.post('/', async (req, res) => {
     }
 });
 
-// Delete e-content
-router.delete('/:id', async (req, res) => {
+// Delete e-content (admin only)
+router.delete('/:id', requireAdmin, async (req, res) => {
     try {
         const { id } = req.params;
+        if (!isObjectId(id)) return res.status(404).json({ message: 'E-Content not found' });
         const deletedEContent = await EContent.findByIdAndDelete(id);
 
         if (!deletedEContent) {

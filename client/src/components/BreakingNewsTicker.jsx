@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Zap } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import API_URL from '../config/api';
+import { articlePath } from '../utils/news';
 import './BreakingNewsTicker.css';
 
+// A slim line of the five newest headlines under the section bar
 const BreakingNewsTicker = () => {
-    const [breakingNews, setBreakingNews] = useState(() => {
+    const [latest, setLatest] = useState(() => {
         try {
             const saved = localStorage.getItem('breakingNews');
             return saved ? JSON.parse(saved) : [];
@@ -13,66 +14,51 @@ const BreakingNewsTicker = () => {
             return [];
         }
     });
-    const navigate = useNavigate();
 
     useEffect(() => {
-        fetchBreakingNews();
-        // Refresh breaking news every 3 minutes
-        const interval = setInterval(fetchBreakingNews, 180000);
+        const fetchLatest = async () => {
+            try {
+                const response = await fetch(`${API_URL}/api/news?limit=5&sort=-createdAt&isShort=false`);
+                if (response.ok) {
+                    const data = await response.json();
+                    const recent = data.news.slice(0, 5);
+                    setLatest(recent);
+                    localStorage.setItem('breakingNews', JSON.stringify(recent));
+                }
+            } catch (error) {
+                console.error('Error fetching latest news:', error);
+            }
+        };
+
+        fetchLatest();
+        const interval = setInterval(fetchLatest, 180000);
         return () => clearInterval(interval);
     }, []);
 
-    const fetchBreakingNews = async () => {
-        try {
-            const response = await fetch(`${API_URL}/api/news?limit=5&sort=-createdAt`);
-            if (response.ok) {
-                const data = await response.json();
-                // Get the 5 most recent news items
-                const recent = data.news.slice(0, 5);
-                setBreakingNews(recent);
-                localStorage.setItem('breakingNews', JSON.stringify(recent));
-            }
-        } catch (error) {
-            console.error('Error fetching breaking news:', error);
-        }
-    };
+    if (latest.length === 0) return null;
 
-    const handleNewsClick = (newsId) => {
-        navigate(`/article/${newsId}`);
-    };
-
-    if (breakingNews.length === 0) return null;
+    const items = (copy) =>
+        latest.map((news) => (
+            <Link
+                key={`${copy}-${news._id}`}
+                to={articlePath(news)}
+                className="ticker-item"
+                tabIndex={copy === 'b' ? -1 : undefined}
+                aria-hidden={copy === 'b' ? true : undefined}
+            >
+                {news.title}
+            </Link>
+        ));
 
     return (
-        <div className="breaking-news-ticker">
-            <div className="ticker-label">
-                <Zap size={16} className="ticker-icon" />
-                <span className="ticker-text">BREAKING</span>
-            </div>
-
-            <div className="ticker-content">
-                <div className="ticker-scroll">
-                    {breakingNews.map((news, index) => (
-                        <span
-                            key={news._id || index}
-                            className="ticker-item"
-                            onClick={() => handleNewsClick(news._id)}
-                        >
-                            {news.title}
-                            <span className="ticker-separator">•</span>
-                        </span>
-                    ))}
-                    {/* Duplicate for seamless loop */}
-                    {breakingNews.map((news, index) => (
-                        <span
-                            key={`duplicate-${news._id || index}`}
-                            className="ticker-item"
-                            onClick={() => handleNewsClick(news._id)}
-                        >
-                            {news.title}
-                            <span className="ticker-separator">•</span>
-                        </span>
-                    ))}
+        <div className="ticker" role="region" aria-label="તાજા સમાચાર">
+            <div className="ticker-inner">
+                <span className="ticker-label">તાજા</span>
+                <div className="ticker-window">
+                    <div className="ticker-track">
+                        {items('a')}
+                        {items('b')}
+                    </div>
                 </div>
             </div>
         </div>

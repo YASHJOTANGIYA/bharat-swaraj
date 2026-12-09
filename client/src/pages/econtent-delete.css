@@ -1,14 +1,16 @@
 .econtent-delete-btn {
-    background: transparent;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
     border: none;
-    color: #666666;
-    cursor: pointer;
-    padding: 0.5rem;
     border-radius: 50%;
-    transition: all 0.2s;
+    background: transparent;
+    color: var(--text-3);
+    cursor: pointer;
 }
 
 .econtent-delete-btn:hover {
-    background-color: #ff4444;
-    color: #ffffff;
+    background: var(--danger);
+    color: #fff;
 }

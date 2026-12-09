@@ -1,18 +1,16 @@
 import React from 'react';
+import SEO from '../components/SEO';
+import './StaticPage.css';
 
-const StaticPage = ({ title, content }) => {
-    return (
-        <div className="max-w-4xl mx-auto px-4 py-12 min-h-screen">
-            <h1 className="text-4xl font-bold mb-8 text-gray-900">{title}</h1>
-            <div className="prose prose-lg text-gray-700">
-                {content ? (
-                    <div dangerouslySetInnerHTML={{ __html: content }} />
-                ) : (
-                    <p>Content for {title} coming soon.</p>
-                )}
-            </div>
+// About, contact and policy pages. The content is our own fixed HTML from data/staticContent.js.
+const StaticPage = ({ title, content }) => (
+    <article className="static-page">
+        <SEO title={title} type="website" />
+        <h1 className="page-title">{title}</h1>
+        <div className="static-body">
+            {content ? <div dangerouslySetInnerHTML={{ __html: content }} /> : <p>આ પાનું જલ્દી ઉમેરાશે.</p>}
         </div>
-    );
-};
+    </article>
+);
 
 export default StaticPage;

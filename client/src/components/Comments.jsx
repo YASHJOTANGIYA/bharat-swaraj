@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import axios from 'axios';
 import API_URL from '../config/api';
-import { MessageSquare, Send, User } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { timeAgo } from '../utils/news';
 import './Comments.css';
 
 const Comments = ({ newsId }) => {
@@ -13,111 +14,100 @@ const Comments = ({ newsId }) => {
     const [user, setUser] = useState(null);
 
     useEffect(() => {
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
-            setUser(JSON.parse(storedUser));
+        try {
+            const storedUser = localStorage.getItem('user');
+            setUser(storedUser ? JSON.parse(storedUser) : null);
+        } catch {
+            setUser(null);
         }
+
+        const fetchComments = async () => {
+            setLoading(true);
+            try {
+                const res = await axios.get(`${API_URL}/api/comments/${newsId}`);
+                setComments(res.data);
+            } catch (err) {
+                console.error('Error fetching comments:', err);
+            } finally {
+                setLoading(false);
+            }
+        };
         fetchComments();
     }, [newsId]);
 
-    const fetchComments = async () => {
-        try {
-            const res = await axios.get(`${API_URL}/api/comments/${newsId}`);
-            setComments(res.data);
-        } catch (err) {
-            console.error('Error fetching comments:', err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!user) {
-            toast.error('Please login to comment');
-            return;
-        }
+        if (!user) return;
         if (!newComment.trim()) return;
 
         setSubmitting(true);
         try {
-            const res = await axios.post(`${API_URL}/api/comments`, {
-                newsId,
-                userId: user.id || user._id,
-                username: user.username,
-                content: newComment
-            });
+            // The server takes the name from the login, so only the text is needed
+            const res = await axios.post(`${API_URL}/api/comments`, { newsId, content: newComment });
             setComments([res.data, ...comments]);
             setNewComment('');
-            toast.success('Comment added successfully');
+            toast.success('તમારી ટિપ્પણી ઉમેરાઈ ગઈ');
         } catch (err) {
             console.error('Error adding comment:', err);
-            toast.error('Failed to add comment');
+            toast.error(err.response?.data?.message || 'ટિપ્પણી ઉમેરાઈ નહીં. ફરી પ્રયાસ કરો.');
         } finally {
             setSubmitting(false);
         }
     };
 
     return (
-        <div className="comments-section">
-            <h3 className="comments-title">
-                <MessageSquare size={20} />
-                Comments ({comments.length})
-            </h3>
+        <section className="comments" aria-labelledby="comments-title">
+            <h2 id="comments-title" className="comments-title">
+                ટિપ્પણીઓ {comments.length > 0 && <span className="comments-count">{comments.length}</span>}
+            </h2>
 
-            {/* Comment Form */}
-            <div className="comment-form-container">
-                {user ? (
-                    <form onSubmit={handleSubmit} className="comment-form">
-                        <textarea
-                            value={newComment}
-                            onChange={(e) => setNewComment(e.target.value)}
-                            placeholder="Share your thoughts..."
-                            className="comment-input"
-                            rows="3"
-                        />
-                        <button
-                            type="submit"
-                            className="comment-submit-btn"
-                            disabled={submitting || !newComment.trim()}
-                        >
-                            {submitting ? 'Posting...' : 'Post Comment'}
-                            <Send size={16} />
+            {user ? (
+                <form onSubmit={handleSubmit} className="comment-form">
+                    <label htmlFor="comment-text" className="sr-only">તમારી ટિપ્પણી</label>
+                    <textarea
+                        id="comment-text"
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                        placeholder="આ સમાચાર વિશે તમારો મત લખો"
+                        rows="3"
+                        maxLength={2000}
+                    />
+                    <div className="comment-form-foot">
+                        <span className="comment-as">{user.username} તરીકે</span>
+                        <button type="submit" className="btn btn-primary" disabled={submitting || !newComment.trim()}>
+                            {submitting ? 'મોકલાઈ રહી છે…' : 'ટિપ્પણી મોકલો'}
                         </button>
-                    </form>
-                ) : (
-                    <div className="login-prompt">
-                        <p>Please <a href="/login">login</a> to join the discussion.</p>
                     </div>
-                )}
-            </div>
+                </form>
+            ) : (
+                <p className="comment-login">
+                    ટિપ્પણી લખવા <Link to="/login">લૉગિન કરો</Link>.
+                </p>
+            )}
 
-            {/* Comments List */}
             <div className="comments-list">
                 {loading ? (
-                    <p className="loading-text">Loading comments...</p>
+                    <p className="comments-note">ટિપ્પણીઓ લોડ થઈ રહી છે…</p>
                 ) : comments.length > 0 ? (
-                    comments.map(comment => (
-                        <div key={comment._id} className="comment-item">
-                            <div className="comment-avatar">
-                                <User size={20} />
-                            </div>
-                            <div className="comment-content">
-                                <div className="comment-header">
+                    comments.map((comment) => (
+                        <div key={comment._id} className="comment">
+                            <span className="comment-avatar" aria-hidden="true">
+                                {(comment.username || '?').trim().charAt(0).toUpperCase()}
+                            </span>
+                            <div className="comment-main">
+                                <div className="comment-head">
                                     <span className="comment-author">{comment.username}</span>
-                                    <span className="comment-date">
-                                        {new Date(comment.createdAt).toLocaleDateString()}
-                                    </span>
+                                    <time dateTime={comment.createdAt}>{timeAgo(comment.createdAt)}</time>
                                 </div>
                                 <p className="comment-text">{comment.content}</p>
                             </div>
                         </div>
                     ))
                 ) : (
-                    <p className="no-comments">No comments yet. Be the first to share your thoughts!</p>
+                    <p className="comments-note">હજુ કોઈ ટિપ્પણી નથી.</p>
                 )}
             </div>
-        </div>
+        </section>
     );
 };
 

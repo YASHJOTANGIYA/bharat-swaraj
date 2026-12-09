@@ -1,10 +1,32 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import API_URL from '../config/api';
+import { Navigate } from 'react-router-dom';
 import { Trash2, Plus, X, Calendar, Tag, Upload, Image as ImageIcon } from 'lucide-react';
 import './Admin.css';
 
+// Reads the logged-in user saved at login. The server checks the real permission on every request;
+// this only keeps non-admins from seeing the admin screen.
+const getStoredUser = () => {
+    try {
+        return JSON.parse(localStorage.getItem('user') || 'null');
+    } catch {
+        return null;
+    }
+};
+
 const Admin = () => {
+    const user = getStoredUser();
+    if (!localStorage.getItem('token') || !user) {
+        return <Navigate to="/login?redirect=/admin" replace />;
+    }
+    if (user.role !== 'admin') {
+        return <Navigate to="/" replace />;
+    }
+    return <AdminPanel />;
+};
+
+const AdminPanel = () => {
     const [newsList, setNewsList] = useState([]);
     const [showForm, setShowForm] = useState(false);
     const [formData, setFormData] = useState({

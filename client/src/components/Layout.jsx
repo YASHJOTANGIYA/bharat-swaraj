@@ -1,41 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
 import Footer from './Footer';
+import MobileNav from './MobileNav';
 import BreakingNewsTicker from './BreakingNewsTicker';
 import './Layout.css';
 
 const Layout = ({ children }) => {
-    // Default to closed on mobile (less than 1024px), open on desktop
-    const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 1024);
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const { pathname } = useLocation();
 
-    const toggleSidebar = () => {
-        setIsSidebarOpen(!isSidebarOpen);
-    };
+    const toggleMenu = useCallback(() => setIsMenuOpen((open) => !open), []);
+    const closeMenu = useCallback(() => setIsMenuOpen(false), []);
 
-    const closeSidebar = () => {
-        if (window.innerWidth < 1024) {
-            setIsSidebarOpen(false);
-        }
-    };
+    // Start every new page at the top
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [pathname]);
 
     return (
         <div className="layout">
+            <a href="#main" className="skip-link">મુખ્ય સામગ્રી પર જાઓ</a>
+            <Navbar toggleSidebar={toggleMenu} />
+            <Sidebar isOpen={isMenuOpen} closeSidebar={closeMenu} />
             <BreakingNewsTicker />
-            <Navbar toggleSidebar={toggleSidebar} />
-            <div className="layout-container">
-                <div
-                    className={`sidebar-overlay ${isSidebarOpen ? 'visible' : ''}`}
-                    onClick={closeSidebar}
-                ></div>
-                <Sidebar isOpen={isSidebarOpen} closeSidebar={closeSidebar} />
-                <main className={`layout-main ${isSidebarOpen ? 'layout-main-shifted' : ''}`}>
-                    <div className="layout-content">
-                        {children}
-                    </div>
-                    <Footer />
-                </main>
-            </div>
+            <main id="main" className="layout-main">
+                {children}
+            </main>
+            <Footer />
+            <MobileNav />
         </div>
     );
 };

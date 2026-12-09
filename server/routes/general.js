@@ -2,11 +2,18 @@ const express = require('express');
 const router = express.Router();
 const Subscriber = require('../models/Subscriber');
 const Notification = require('../models/Notification');
+const { requireAdmin } = require('../middleware/auth');
+const { isObjectId } = require('../utils/safeQuery');
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Subscribe to newsletter
 router.post('/subscribe', async (req, res) => {
     try {
-        const { email } = req.body;
+        const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        if (!EMAIL_PATTERN.test(email) || email.length > 254) {
+            return res.status(400).json({ message: 'Please enter a valid email address.' });
+        }
 
         // Check if already subscribed
         const existingSubscriber = await Subscriber.findOne({ email });
@@ -24,7 +31,7 @@ router.post('/subscribe', async (req, res) => {
 });
 
 // Get all subscribers (Admin)
-router.get('/subscribers', async (req, res) => {
+router.get('/subscribers', requireAdmin, async (req, res) => {
     try {
         const subscribers = await Subscriber.find().sort({ subscribedAt: -1 });
         res.json(subscribers);
@@ -34,8 +41,9 @@ router.get('/subscribers', async (req, res) => {
 });
 
 // Delete a subscriber (Admin)
-router.delete('/subscribers/:id', async (req, res) => {
+router.delete('/subscribers/:id', requireAdmin, async (req, res) => {
     try {
+        if (!isObjectId(req.params.id)) return res.status(404).json({ message: 'Subscriber not found' });
         await Subscriber.findByIdAndDelete(req.params.id);
         res.json({ message: 'Subscriber removed' });
     } catch (err) {
@@ -54,7 +62,7 @@ router.get('/notifications', async (req, res) => {
 });
 
 // Create a notification (Internal use when adding news/econtent)
-router.post('/notifications', async (req, res) => {
+router.post('/notifications', requireAdmin, async (req, res) => {
     try {
         const { message, type, link } = req.body;
         const newNotification = new Notification({ message, type, link });
@@ -68,13 +76,8 @@ router.post('/notifications', async (req, res) => {
 const axios = require('axios');
 
 // In-memory cache for Gold & Silver rates (30 minutes)
-let cachedGoldRate = {
-    gold24k: 76500,
-    gold22k: 70150,
-    silver1kg: 92000,
-    currency: 'INR',
-    timestamp: new Date()
-};
+// Starts empty: never serve made-up prices as if they were live
+let cachedGoldRate = null;
 let lastGoldRateFetch = 0;
 const GOLD_RATE_CACHE_MS = 30 * 60 * 1000; // 30 minutes
 
@@ -82,8 +85,9 @@ const GOLD_RATE_CACHE_MS = 30 * 60 * 1000; // 30 minutes
 router.get('/gold-rate', async (req, res) => {
     const now = Date.now();
     // Return cached rate if fresh
-    if (cachedGoldRate && (now - lastGoldRateFetch < GOLD_RATE_CACHE_MS)) {
-        return res.json({ ...cachedGoldRate, cached: true });
+    if (now - lastGoldRateFetch < GOLD_RATE_CACHE_MS) {
+        if (cachedGoldRate) return res.json({ ...cachedGoldRate, cached: true });
+        return res.status(503).json({ message: 'Gold rate unavailable' });
     }
 
     try {
@@ -119,12 +123,10 @@ router.get('/gold-rate', async (req, res) => {
         }
     } catch (err) {
         console.error('Gold Rate Fetch Error:', err.message);
-        // Return existing cached data if available
         lastGoldRateFetch = now; // prevent hammering external API on repeated failures
-        return res.json({
-            ...cachedGoldRate,
-            isFallback: true
-        });
+        // Serve the last real rate (with its own timestamp), or nothing
+        if (cachedGoldRate) return res.json({ ...cachedGoldRate, isFallback: true });
+        return res.status(503).json({ message: 'Gold rate unavailable' });
     }
 });
 

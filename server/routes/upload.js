@@ -4,6 +4,7 @@ const multer = require('multer');
 const { v2: cloudinary } = require('cloudinary');
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const dotenv = require('dotenv');
+const { requireAdmin } = require('../middleware/auth');
 
 dotenv.config();
 
@@ -29,10 +30,29 @@ const storage = new CloudinaryStorage({
     }
 });
 
-const upload = multer({ storage: storage });
+// Only images, videos and PDFs (e-paper) may be uploaded
+const isAllowedFile = (mimetype) =>
+    mimetype.startsWith('image/') || mimetype.startsWith('video/') || mimetype === 'application/pdf';
 
-// Upload endpoint
-router.post('/upload', upload.single('image'), (req, res) => {
+const upload = multer({
+    storage: storage,
+    limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB
+    fileFilter: (req, file, cb) => {
+        if (isAllowedFile(file.mimetype)) return cb(null, true);
+        cb(new Error('Only image, video or PDF files are allowed'));
+    }
+});
+
+// Runs multer and turns its errors (wrong type, too large) into a clear 400 response
+const uploadSingle = (req, res, next) => {
+    upload.single('image')(req, res, (err) => {
+        if (err) return res.status(400).json({ message: err.message });
+        next();
+    });
+};
+
+// Upload endpoint (admin only)
+router.post('/upload', requireAdmin, uploadSingle, (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ message: 'No file uploaded' });

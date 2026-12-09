@@ -1,74 +1,40 @@
 import React, { useState } from 'react';
-import { Youtube, PlayCircle, Play, ExternalLink } from 'lucide-react';
+import { PlayMark } from './NewsCard';
 import './LiveTV.css';
 
+const CHANNEL_URL = 'https://www.youtube.com/@bharatswarajweekly2359';
+const PLAYLIST_ID = 'UUlhHd2VV7i-aMEXV63La1Lw'; // the channel's uploads
+
+// The channel's newest uploads. The YouTube player loads only after the reader presses play.
 const LiveTV = () => {
     const [isPlaying, setIsPlaying] = useState(false);
 
     return (
-        <div className="live-tv-card">
-            {/* Background Glow */}
-            <div className="live-tv-glow"></div>
-
-            {/* Header */}
-            <div className="live-tv-header">
-                <div className="live-tv-title-group">
-                    <div className="tv-icon-box">
-                        <Youtube size={18} className="tv-icon" />
-                    </div>
-                    <div>
-                        <h2 className="tv-title">Bharat Swaraj Weekly</h2>
-                        <p className="tv-subtitle">Latest Videos</p>
-                    </div>
-                </div>
-                <a
-                    href="https://www.youtube.com/@bharatswarajweekly2359"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="on-air-badge"
-                >
-                    <ExternalLink size={10} />
-                    Visit Channel
+        <section className="widget tv" aria-labelledby="tv-title">
+            <div className="widget-head">
+                <h2 id="tv-title" className="widget-title">ભારત સ્વરાજ વીડિયો</h2>
+                <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="tv-channel">
+                    YouTube ચેનલ
                 </a>
             </div>
 
-            {/* Video Player (Lite Facade Pattern - Loads iframe only on click) */}
-            <div className="video-container">
+            <div className="tv-frame">
                 {isPlaying ? (
                     <iframe
-                        width="100%"
-                        height="100%"
-                        src="https://www.youtube.com/embed?listType=playlist&list=UUlhHd2VV7i-aMEXV63La1Lw&autoplay=1"
-                        title="Bharat Swaraj Weekly Videos"
-                        frameBorder="0"
-                        loading="lazy"
+                        src={`https://www.youtube.com/embed?listType=playlist&list=${PLAYLIST_ID}&autoplay=1`}
+                        title="ભારત સ્વરાજના નવા વીડિયો"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
-                        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
                     ></iframe>
                 ) : (
-                    <div
-                        className="tv-facade-preview"
-                        onClick={() => setIsPlaying(true)}
-                        title="Click to play latest videos"
-                    >
-                        <div className="tv-facade-overlay"></div>
-                        <button className="tv-facade-play-btn" aria-label="Play video">
-                            <Play size={28} fill="white" color="white" />
-                        </button>
-                        <span className="tv-facade-hint">Click to watch latest videos</span>
-                    </div>
+                    <button className="tv-start" onClick={() => setIsPlaying(true)}>
+                        <span className="tv-start-logo logo-crop" aria-hidden="true"><img src="/logo.png" alt="" loading="lazy" /></span>
+                        <PlayMark />
+                        <span className="tv-start-label">નવા વીડિયો ચલાવો</span>
+                    </button>
                 )}
             </div>
-
-            {/* Footer */}
-            <div className="live-tv-footer">
-                <p className="streaming-text">
-                    <PlayCircle size={10} />
-                    Playing latest uploads from Bharat Swaraj Weekly
-                </p>
-            </div>
-        </div>
+        </section>
     );
 };
 

@@ -1,0 +1,28 @@
+.search-page-form {
+    position: relative;
+    display: flex;
+    gap: 0.5rem;
+    max-width: 640px;
+    margin-bottom: 2rem;
+}
+
+.search-page-form svg {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-3);
+    pointer-events: none;
+}
+
+.search-page-form input {
+    flex: 1;
+    height: 48px;
+    padding-left: 2.75rem;
+    border-radius: var(--r-pill);
+    font-size: 1.05rem;
+}
+
+.search-page-form .btn {
+    min-height: 48px;
+}

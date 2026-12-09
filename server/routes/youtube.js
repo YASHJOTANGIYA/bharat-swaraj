@@ -4,6 +4,7 @@ const axios = require('axios');
 const News = require('../models/News');
 const Notification = require('../models/Notification');
 const { GoogleGenAI } = require('@google/genai');
+const { requireAdmin, adminOrInternal } = require('../middleware/auth');
 
 // YouTube API Configuration
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
@@ -41,7 +42,7 @@ const detectCategory = (title, description) => {
 };
 
 // Fetch videos from YouTube and convert to news articles
-router.post('/sync-youtube', async (req, res) => {
+router.post('/sync-youtube', adminOrInternal, async (req, res) => {
     try {
         if (!YOUTUBE_API_KEY) {
             return res.status(500).json({
@@ -197,7 +198,7 @@ router.post('/sync-youtube', async (req, res) => {
 });
 
 // Re-categorize all existing YouTube videos
-router.post('/recategorize-videos', async (req, res) => {
+router.post('/recategorize-videos', requireAdmin, async (req, res) => {
     try {
         const youtubeVideos = await News.find({ youtubeVideoId: { $exists: true, $ne: null } });
 

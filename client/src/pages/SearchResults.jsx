@@ -1,75 +1,86 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import API_URL from '../config/api';
-import NewsCard from '../components/NewsCard';
 import { Search } from 'lucide-react';
+import API_URL from '../config/api';
+import NewsList from '../components/NewsList';
 import SEO from '../components/SEO';
-import './Home.css';
+import './SearchResults.css';
 
 const SearchResults = () => {
     const [searchParams] = useSearchParams();
+    const navigate = useNavigate();
     const query = searchParams.get('q') || '';
-    const [results, setResults] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [draft, setDraft] = useState(query);
+    const [draftFor, setDraftFor] = useState(query);
+    // Results remember which query they belong to, so a new query shows the loader
+    const [found, setFound] = useState({ query: null, items: [] });
 
-    const searchNews = React.useCallback(async () => {
-        setLoading(true);
-        try {
-            const res = await axios.get(`${API_URL}/api/news?search=${encodeURIComponent(query)}`);
-            setResults(res.data.news);
-        } catch (err) {
-            console.error('Error searching news:', err);
-            setResults([]);
-        } finally {
-            setLoading(false);
-        }
-    }, [query]);
+    // Keep the search box in step when the query changes from the navbar
+    if (draftFor !== query) {
+        setDraftFor(query);
+        setDraft(query);
+    }
 
     useEffect(() => {
-        if (query) {
-            searchNews();
-        }
-    }, [query, searchNews]);
+        if (!query) return undefined;
+        let cancelled = false;
+        axios
+            .get(`${API_URL}/api/news`, { params: { search: query, limit: 40 } })
+            .then((res) => !cancelled && setFound({ query, items: res.data.news || [] }))
+            .catch((err) => {
+                console.error('Error searching news:', err);
+                if (!cancelled) setFound({ query, items: [] });
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [query]);
+
+    const loading = Boolean(query) && found.query !== query;
+    const results = loading ? [] : found.items;
+
+    const submit = (e) => {
+        e.preventDefault();
+        if (draft.trim()) navigate(`/search?q=${encodeURIComponent(draft.trim())}`);
+    };
 
     return (
-        <div className="home-container">
-            <SEO title={`Search Results for "${query}"`} />
+        <>
+            <SEO title={query ? `“${query}” માટે શોધ` : 'શોધો'} />
+            <form className="search-page-form" onSubmit={submit} role="search">
+                <Search size={20} aria-hidden="true" />
+                <input
+                    type="search"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder="ગામ, શહેર, નેતા કે વિષય લખો"
+                    aria-label="સમાચાર શોધો"
+                    autoFocus={!query}
+                />
+                <button type="submit" className="btn btn-primary">શોધો</button>
+            </form>
 
-            {/* Header */}
-            <div className="admin-header" style={{ marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(51, 65, 85, 0.5)' }}>
-                <div>
-                    <h1 className="home-title" style={{ fontSize: '1.5rem', fontWeight: 700, gap: '0.5rem', marginBottom: 0 }}>
-                        <Search className="home-icon" size={24} style={{ color: '#60a5fa' }} />
-                        Search Results for "{query}"
-                    </h1>
-                </div>
-                <div style={{ padding: '0.5rem 1rem', background: 'rgba(59, 130, 246, 0.2)', border: '1px solid rgba(59, 130, 246, 0.3)', borderRadius: '9999px', fontSize: '0.875rem', fontWeight: 600, color: '#60a5fa' }}>
-                    {results.length} {results.length === 1 ? 'Result' : 'Results'}
-                </div>
-            </div>
-
-            {/* Results Grid */}
-            {loading ? (
-                <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
-                    Searching...
-                </div>
-            ) : results.length > 0 ? (
-                <div className="home-news-grid">
-                    {results.map(item => (
-                        <NewsCard key={item._id} news={item} />
-                    ))}
-                </div>
-            ) : (
-                <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
-                    <p style={{ fontSize: '1.125rem', marginBottom: '0.5rem' }}>No results found for "{query}"</p>
-                    <p style={{ fontSize: '0.875rem' }}>Try searching with different keywords</p>
-                    <Link to="/" style={{ marginTop: '1rem', display: 'inline-block', color: '#3b82f6', textDecoration: 'none', fontWeight: 600 }}>
-                        ← Back to Home
-                    </Link>
+            {query && (
+                <div className="page-head">
+                    <h1 className="page-title">“{query}”</h1>
+                    {!loading && <span className="page-count">{results.length} પરિણામ</span>}
                 </div>
             )}
-        </div>
+
+            {query && (
+                <NewsList
+                    items={results}
+                    loading={loading}
+                    empty={
+                        <>
+                            <h2>“{query}” માટે કોઈ સમાચાર મળ્યા નથી</h2>
+                            <p>બીજો શબ્દ, ગામ કે શહેરનું નામ ગુજરાતીમાં લખીને ફરી શોધો.</p>
+                        </>
+                    }
+                />
+            )}
+        </>
     );
 };
 

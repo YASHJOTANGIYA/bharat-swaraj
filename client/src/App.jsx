@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import Layout from './components/Layout';
+import { ThemeProvider } from './context/ThemeContext';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { Analytics } from "@vercel/analytics/react";
@@ -24,8 +25,16 @@ const StaticPage = lazy(() => import('./pages/StaticPage'));
 
 // Loading Fallback Component
 const PageLoader = () => (
-  <div className="flex justify-center items-center h-screen bg-black text-white">
-    <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-600"></div>
+  <div className="page-loader" role="status" aria-label="લોડ થઈ રહ્યું છે">
+    <div className="spinner"></div>
+  </div>
+);
+
+const NotFound = () => (
+  <div className="empty-state">
+    <h2>આ પાનું મળ્યું નથી</h2>
+    <p>લિંક જૂની હોઈ શકે, અથવા સમાચાર હટાવી દેવાયા હોય.</p>
+    <Link to="/" className="btn btn-primary">મુખ્ય પાના પર જાઓ</Link>
   </div>
 );
 
@@ -54,11 +63,12 @@ function GoogleTokenHandler() {
 
 function App() {
   return (
+    <ThemeProvider>
     <Router>
       <Analytics />
       <SpeedInsights />
       <GoogleTokenHandler />
-      <ToastContainer position="top-right" autoClose={5000} hideProgressBar={false} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover theme="dark" style={{ zIndex: 99999 }} />
+      <ToastContainer position="top-right" autoClose={5000} hideProgressBar={false} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover theme="light" style={{ zIndex: 99999 }} />
       <Layout>
         <Suspense fallback={<PageLoader />}>
           <Routes>
@@ -85,11 +95,12 @@ function App() {
             <Route path="/cookie-policy" element={<StaticPage title="Cookie Policy" content={cookieContent} />} />
 
             {/* Add more routes as needed */}
-            <Route path="*" element={<div className="text-center py-20 text-white">Page Not Found</div>} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </Layout>
     </Router>
+    </ThemeProvider>
   );
 }
 

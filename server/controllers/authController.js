@@ -3,9 +3,23 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const sendEmail = require('../utils/sendEmail');
 
+// The server now checks this token on every protected request, so it must outlive a normal editing session.
+const TOKEN_EXPIRY = '7d';
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 exports.register = async (req, res) => {
     try {
         const { username, email, password } = req.body;
+
+        if (typeof username !== 'string' || !username.trim() || username.length > 50) {
+            return res.status(400).json({ message: 'Please enter a valid name' });
+        }
+        if (typeof email !== 'string' || !EMAIL_PATTERN.test(email)) {
+            return res.status(400).json({ message: 'Please enter a valid email' });
+        }
+        if (typeof password !== 'string' || password.length < 8) {
+            return res.status(400).json({ message: 'Password must be at least 8 characters' });
+        }
 
         // Check if user exists
         let user = await User.findOne({ email });
@@ -20,11 +34,12 @@ exports.register = async (req, res) => {
         await user.save();
 
         // Create token
-        const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: TOKEN_EXPIRY });
 
         res.status(201).json({ token, user: { id: user._id, username, email, role: user.role } });
     } catch (err) {
-        res.status(500).json({ message: 'Server Error', error: err.message });
+        console.error('Auth error:', err);
+        res.status(500).json({ message: 'Server Error' });
     }
 };
 
@@ -33,15 +48,21 @@ exports.login = async (req, res) => {
         const { email, password } = req.body;
 
         // Check user
+        // Only accept plain strings, so objects like {"$ne": null} cannot be used to query MongoDB
+        if (typeof email !== 'string' || typeof password !== 'string') {
+            return res.status(400).json({ message: 'Invalid credentials' });
+        }
+
         const user = await User.findOne({ email });
-        if (!user) return res.status(400).json({ message: 'Invalid credentials' });
+        // Accounts created with Google have no password
+        if (!user || !user.password) return res.status(400).json({ message: 'Invalid credentials' });
 
         // Check password
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) return res.status(400).json({ message: 'Invalid credentials' });
 
         // Create token
-        const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: TOKEN_EXPIRY });
 
         res.json({ token, user: { id: user._id, username: user.username, email, role: user.role } });
 
@@ -58,7 +79,8 @@ exports.login = async (req, res) => {
             // We don't want to fail the login if email fails, just log it
         }
     } catch (err) {
-        res.status(500).json({ message: 'Server Error', error: err.message });
+        console.error('Auth error:', err);
+        res.status(500).json({ message: 'Server Error' });
     }
 };
 
@@ -75,7 +97,7 @@ exports.googleCallback = async (req, res) => {
             : 'http://localhost:5173');
 
         // Create token
-        const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: TOKEN_EXPIRY });
 
         // Redirect to frontend with token (use root URL to avoid SPA routing issues on Vercel)
         res.redirect(`${clientUrl}/?google_token=${token}&google_user=${encodeURIComponent(JSON.stringify({ id: user._id, username: user.username, email: user.email, role: user.role }))}`);

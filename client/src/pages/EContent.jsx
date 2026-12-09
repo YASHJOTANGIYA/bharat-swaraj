@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { FileText, Plus, X, Upload, Calendar, Share2, Trash2 } from 'lucide-react';
-import API_URL from '../config/api';
+import API_URL, { authHeaders, handleExpiredSession } from '../config/api';
 import './EContent.css';
 import './econtent-delete.css';
 import PDFViewerModal from '../components/PDFViewerModal';
@@ -68,9 +68,14 @@ const EContent = () => {
 
             const uploadRes = await fetch(`${API_URL}/api/upload`, {
                 method: 'POST',
+                headers: authHeaders(),
                 body: formData
             });
 
+            if (uploadRes.status === 401) {
+                handleExpiredSession();
+                return;
+            }
             if (!uploadRes.ok) {
                 const errorData = await uploadRes.json();
                 throw new Error(errorData.message || errorData.error || 'Upload failed');
@@ -82,7 +87,8 @@ const EContent = () => {
             const eContentRes = await fetch(`${API_URL}/api/econtent`, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    ...authHeaders()
                 },
                 body: JSON.stringify({
                     city,
@@ -158,6 +164,19 @@ const EContent = () => {
         setPdfTitle(title);
     };
 
+    const sharePaper = async (item) => {
+        const text = `${item.title} - ભારત સ્વરાજ ઈ-પેપર`;
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: text, url: item.pdfUrl });
+            } catch {
+                // reader closed the share sheet
+            }
+            return;
+        }
+        window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${item.pdfUrl}`)}`, '_blank', 'noopener');
+    };
+
     const handleDownload = async (e, url, title) => {
         e.stopPropagation();
         const fullUrl = getFullPdfUrl(url);
@@ -195,9 +214,14 @@ const EContent = () => {
 
         try {
             const response = await fetch(`${API_URL}/api/econtent/${id}`, {
-                method: 'DELETE'
+                method: 'DELETE',
+                headers: authHeaders()
             });
 
+            if (response.status === 401) {
+                handleExpiredSession();
+                return;
+            }
             if (response.ok) {
                 alert('E-Content deleted successfully');
                 fetchEContents(); // Refresh the list
@@ -214,8 +238,8 @@ const EContent = () => {
         <div className="econtent-page">
             <div className="econtent-header">
                 <div>
-                    <h1 className="econtent-city-title">{city.charAt(0).toUpperCase() + city.slice(1)} E-Papers</h1>
-                    <p className="econtent-subtitle">Read the latest editions from {city}</p>
+                    <h1 className="econtent-city-title">{city.charAt(0).toUpperCase() + city.slice(1)} ઈ-પેપર</h1>
+                    <p className="econtent-subtitle">ભારત સ્વરાજ સાપ્તાહિકના નવા અંક વાંચો</p>
                 </div>
                 {user?.role === 'admin' && (
                     <button className="add-econtent-btn" onClick={() => setShowAddModal(true)}>
@@ -226,7 +250,7 @@ const EContent = () => {
             </div>
 
             {loading ? (
-                <div className="loading-spinner">Loading...</div>
+                <div className="page-loader" role="status" aria-label="ઈ-પેપર લોડ થઈ રહ્યું છે"><div className="spinner"></div></div>
             ) : (
                 <div className="econtent-grid">
                     {eContents.length > 0 ? (
@@ -234,7 +258,7 @@ const EContent = () => {
                             const thumbnailUrl = getThumbnailUrl(item.pdfUrl);
                             return (
                                 <div key={item._id} className="econtent-card">
-                                    <div className="econtent-thumbnail" onClick={() => handleOpenPdf(item.pdfUrl, item.title)}>
+                                    <button type="button" className="econtent-thumbnail" onClick={() => handleOpenPdf(item.pdfUrl, item.title)} aria-label={`${item.title} વાંચો`}>
                                         {thumbnailUrl ? (
                                             <img
                                                 src={thumbnailUrl}
@@ -253,26 +277,32 @@ const EContent = () => {
                                         </div>
 
                                         <div className="econtent-preview-placeholder">
-                                            <span>Click to Read</span>
+                                            <span>વાંચો</span>
                                         </div>
-                                    </div>
+                                    </button>
 
                                     <div className="econtent-info">
                                         <h3 className="econtent-title">{item.title}</h3>
                                         <div className="econtent-meta">
                                             <div className="econtent-date">
                                                 <Calendar size={14} />
-                                                {new Date(item.date).toLocaleDateString()}
+                                                {new Date(item.date).toLocaleDateString('gu-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
                                             </div>
-                                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                            <div className="econtent-actions">
                                                 <button
                                                     className="econtent-share-btn"
                                                     onClick={(e) => handleDownload(e, item.pdfUrl, item.title)}
-                                                    title="Download PDF"
+                                                    title="PDF ડાઉનલોડ કરો"
+                                                    aria-label="PDF ડાઉનલોડ કરો"
                                                 >
                                                     <Upload size={16} style={{ transform: 'rotate(180deg)' }} />
                                                 </button>
-                                                <button className="econtent-share-btn">
+                                                <button
+                                                    className="econtent-share-btn"
+                                                    onClick={() => sharePaper(item)}
+                                                    title="શેર કરો"
+                                                    aria-label="શેર કરો"
+                                                >
                                                     <Share2 size={16} />
                                                 </button>
                                                 {user?.role === 'admin' && (
@@ -295,7 +325,8 @@ const EContent = () => {
                         })
                     ) : (
                         <div className="no-content">
-                            <p>No e-papers available for {city} yet.</p>
+                            <h2>આ શહેરનું ઈ-પેપર હજુ ઉમેરાયું નથી</h2>
+                            <p>બીજું શહેર પસંદ કરો અથવા થોડા સમય પછી ફરી જુઓ.</p>
                         </div>
                     )}
                 </div>

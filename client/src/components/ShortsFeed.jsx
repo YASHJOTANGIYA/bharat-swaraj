@@ -44,15 +44,15 @@ const ShortsFeed = () => {
     };
 
     if (loading) return (
-        <div className="shorts-feed-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#000' }}>
-            <div style={{ width: '100%', maxWidth: '500px', aspectRatio: '9/16', background: '#1a1a1a', borderRadius: '12px', animation: 'pulse 1.5s infinite' }}></div>
+        <div className="shorts-feed-container shorts-feed-loading" role="status" aria-label="શોર્ટ્સ લોડ થઈ રહ્યા છે">
+            <div className="spinner"></div>
         </div>
     );
-    if (shorts.length === 0) return <div className="shorts-feed-empty">No Shorts available</div>;
+    if (shorts.length === 0) return <div className="shorts-feed-empty">હમણાં કોઈ શોર્ટ્સ નથી</div>;
 
     return (
         <div className="shorts-feed-container" ref={containerRef} onScroll={handleScroll}>
-            {shorts.map((item, index) => (
+            {shorts.map((item) => (
                 <div key={item._id} className="shorts-feed-item">
                     <div className="shorts-player-wrapper">
                         {/* We use an iframe for YouTube embeds. 
@@ -70,7 +70,7 @@ const ShortsFeed = () => {
                     </div>
                     <div className="shorts-info-overlay">
                         <h3 className="shorts-overlay-title">{item.title}</h3>
-                        <p className="shorts-overlay-views">{item.views ? `${item.views.toLocaleString()} views` : ''}</p>
+                        <p className="shorts-overlay-views">{item.views ? `${item.views.toLocaleString('en-IN')} વાર જોવાયું` : ''}</p>
                     </div>
                 </div>
             ))}

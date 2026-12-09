@@ -18,26 +18,35 @@
   <!-- Performance Optimization: Preconnect & DNS-Prefetch -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" />
+  <!-- Anek Gujarati: headlines and interface (variable width + weight). Noto Serif Gujarati: article reading text. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wdth,wght@75..125,400..800&family=Noto+Serif+Gujarati:wght@400;600&display=swap" />
+  <meta name="theme-color" content="#1B1537" />
+  <!-- Apply the saved light/dark choice before the page paints, so it does not flash -->
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
+    } catch (e) {}
+  </script>
   <link rel="dns-prefetch" href="https://res.cloudinary.com" />
   <link rel="dns-prefetch" href="https://www.youtube.com" />
   <link rel="dns-prefetch" href="https://i.ytimg.com" />
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://bharat-swaraj.vercel.app/" />
+  <meta property="og:url" content="https://www.bharatswarajweekly.com/" />
   <meta property="og:title" content="Bharat Swaraj - Latest News & Updates" />
   <meta property="og:description"
     content="Bharat Swaraj - India's trusted news source. Get the latest breaking news, politics, sports, entertainment, and business updates in Gujarati and English." />
-  <meta property="og:image" content="https://bharat-swaraj.vercel.app/logo.png" />
+  <meta property="og:image" content="https://www.bharatswarajweekly.com/logo.png" />
 
   <!-- Twitter -->
   <meta property="twitter:card" content="summary_large_image" />
-  <meta property="twitter:url" content="https://bharat-swaraj.vercel.app/" />
+  <meta property="twitter:url" content="https://www.bharatswarajweekly.com/" />
   <meta property="twitter:title" content="Bharat Swaraj - Latest News & Updates" />
   <meta property="twitter:description"
     content="Bharat Swaraj - India's trusted news source. Get the latest breaking news, politics, sports, entertainment, and business updates in Gujarati and English." />
-  <meta property="twitter:image" content="https://bharat-swaraj.vercel.app/logo.png" />
+  <meta property="twitter:image" content="https://www.bharatswarajweekly.com/logo.png" />
 
   <title>Bharat Swaraj - Latest News & Updates</title>
 

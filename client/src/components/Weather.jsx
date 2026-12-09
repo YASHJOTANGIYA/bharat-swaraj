@@ -1,116 +1,89 @@
 import React, { useState, useEffect } from 'react';
-import { Cloud, Sun, CloudRain, Wind, Droplets, MapPin } from 'lucide-react';
+import { Cloud, Sun, CloudRain, CloudSun, CloudFog, CloudLightning, Wind, Droplets } from 'lucide-react';
 import './Weather.css';
+
+// Rajkot
+const LAT = 22.3039;
+const LON = 70.8022;
+
+// WMO weather codes (https://open-meteo.com/en/docs) in Gujarati
+const describe = (code) => {
+    if (code === 0) return { text: 'આકાશ ચોખ્ખું', Icon: Sun };
+    if (code === 1 || code === 2) return { text: 'આંશિક વાદળછાયું', Icon: CloudSun };
+    if (code === 3) return { text: 'વાદળછાયું', Icon: Cloud };
+    if (code === 45 || code === 48) return { text: 'ધુમ્મસ', Icon: CloudFog };
+    if (code >= 95) return { text: 'વાવાઝોડું', Icon: CloudLightning };
+    if (code >= 51) return { text: 'વરસાદ', Icon: CloudRain };
+    return { text: 'સામાન્ય', Icon: Sun };
+};
 
 const Weather = () => {
     const [weather, setWeather] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    // Rajkot Coordinates
-    const LAT = 22.3039;
-    const LON = 70.8022;
-
     useEffect(() => {
         const fetchWeather = async () => {
             try {
                 const response = await fetch(
-                    `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`
+                    `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`
                 );
-                const data = await response.json();
-                setWeather(data);
+                setWeather(await response.json());
             } catch (error) {
-                console.error("Error fetching weather:", error);
+                console.error('Error fetching weather:', error);
             } finally {
                 setLoading(false);
             }
         };
-
         fetchWeather();
     }, []);
 
-    const getWeatherIcon = (code) => {
-        // WMO Weather interpretation codes (https://open-meteo.com/en/docs)
-        if (code === 0) return <Sun className="weather-icon-large sun" />;
-        if (code >= 1 && code <= 3) return <Cloud className="weather-icon-large cloud" />;
-        if (code >= 51 && code <= 67) return <CloudRain className="weather-icon-large rain" />;
-        if (code >= 80 && code <= 82) return <CloudRain className="weather-icon-large rain" />;
-        return <Sun className="weather-icon-large" />;
-    };
-
-    const getWeatherDescription = (code) => {
-        if (code === 0) return "Clear Sky";
-        if (code === 1) return "Mainly Clear";
-        if (code === 2) return "Partly Cloudy";
-        if (code === 3) return "Overcast";
-        if (code >= 51) return "Rainy";
-        return "Sunny";
-    };
-
     if (loading) {
         return (
-            <div className="weather-widget loading">
-                <div className="weather-loader"></div>
-            </div>
+            <section className="widget widget-loading" aria-label="હવામાન">
+                <div className="spinner"></div>
+            </section>
         );
     }
 
-    if (!weather) return null;
+    if (!weather?.current) return null;
 
-    const current = weather.current;
-    const daily = weather.daily;
+    const { current, daily } = weather;
+    const { text, Icon } = describe(current.weather_code);
 
     return (
-        <div className="weather-widget">
-            <div className="weather-header">
-                <div className="weather-location">
-                    <MapPin size={16} />
-                    <span>Rajkot, Gujarat</span>
-                </div>
-                <span className="weather-tag">LIVE</span>
+        <section className="widget weather" aria-labelledby="weather-title">
+            <div className="widget-head">
+                <h2 id="weather-title" className="widget-title">રાજકોટનું હવામાન</h2>
+                <span className="widget-sub">હમણાં</span>
             </div>
 
-            <div className="weather-main">
-                <div className="weather-temp-section">
-                    <div className="weather-icon-wrapper">
-                        {getWeatherIcon(current.weather_code)}
-                    </div>
-                    <div className="weather-temp">
-                        {Math.round(current.temperature_2m)}°
-                    </div>
-                    <div className="weather-condition">
-                        {getWeatherDescription(current.weather_code)}
-                    </div>
-                </div>
-
-                <div className="weather-details">
-                    <div className="weather-detail-item">
-                        <Wind size={14} />
-                        <span>{current.wind_speed_10m} km/h</span>
-                    </div>
-                    <div className="weather-detail-item">
-                        <Droplets size={14} />
-                        <span>{current.relative_humidity_2m}%</span>
-                    </div>
+            <div className="weather-now">
+                <Icon size={44} className="weather-icon" aria-hidden="true" />
+                <div>
+                    <div className="weather-temp">{Math.round(current.temperature_2m)}°</div>
+                    <div className="weather-desc">{text}</div>
                 </div>
             </div>
 
-            <div className="weather-forecast">
-                <div className="forecast-item">
-                    <span className="forecast-label">High</span>
-                    <span className="forecast-val">{Math.round(daily.temperature_2m_max[0])}°</span>
+            <dl className="weather-facts">
+                <div>
+                    <dt>મહત્તમ</dt>
+                    <dd>{Math.round(daily.temperature_2m_max[0])}°</dd>
                 </div>
-                <div className="forecast-divider"></div>
-                <div className="forecast-item">
-                    <span className="forecast-label">Low</span>
-                    <span className="forecast-val">{Math.round(daily.temperature_2m_min[0])}°</span>
+                <div>
+                    <dt>લઘુત્તમ</dt>
+                    <dd>{Math.round(daily.temperature_2m_min[0])}°</dd>
                 </div>
-                <div className="forecast-divider"></div>
-                <div className="forecast-item">
-                    <span className="forecast-label">Feels</span>
-                    <span className="forecast-val">{Math.round(current.apparent_temperature)}°</span>
+                <div>
+                    <dt><Droplets size={13} aria-hidden="true" /> ભેજ</dt>
+                    <dd>{current.relative_humidity_2m}%</dd>
                 </div>
-            </div>
-        </div>
+                <div>
+                    <dt><Wind size={13} aria-hidden="true" /> પવન</dt>
+                    <dd>{Math.round(current.wind_speed_10m)} કિમી/કલાક</dd>
+                </div>
+            </dl>
+        </section>
     );
 };
 

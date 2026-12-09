@@ -27,13 +27,19 @@ const corsOptions = {
     credentials: true
 };
 app.use(cors(corsOptions));
-app.use(express.json({ limit: '100mb' }));
-app.use(express.urlencoded({ limit: '100mb', extended: true }));
+// Files go through /api/upload (multipart), so JSON bodies only carry text and can stay small
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ limit: '2mb', extended: true }));
 app.use('/uploads', express.static('uploads'));
 app.use(passport.initialize());
 
 // Database Connection
 const mongoURI = process.env.MONGO_LIVE || process.env.MONGO_URI;
+
+if (!process.env.JWT_SECRET) {
+    console.error('❌ JWT_SECRET is not defined in environment variables.');
+    process.exit(1);
+}
 
 if (!mongoURI) {
     console.error('❌ MongoDB connection error: MONGO_LIVE or MONGO_URI is not defined in environment variables.');

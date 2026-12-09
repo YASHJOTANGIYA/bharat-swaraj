@@ -4,8 +4,8 @@
     width: 100%;
     overflow-y: scroll;
     scroll-snap-type: y mandatory;
-    background-color: #000;
-    border-radius: 16px;
+    background-color: var(--mast);
+    border-radius: var(--r-panel);
     position: relative;
     scrollbar-width: none;
     /* Firefox */
@@ -24,7 +24,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    background-color: #000;
+    background-color: var(--mast);
 }
 
 .shorts-player-wrapper {
@@ -81,4 +81,8 @@
     padding: 2rem;
     text-align: center;
     color: var(--text-secondary);
+}
+.shorts-feed-container.shorts-feed-loading {
+    display: grid;
+    place-items: center;
 }
