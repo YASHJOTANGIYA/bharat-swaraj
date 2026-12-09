@@ -12,8 +12,19 @@
     gap: 2.5rem;
 }
 
+/* logo-footer.webp: the stacked logo cut out of its background, so it sits
+   straight on the indigo */
 .footer-logo {
-    --h: 72px;
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    line-height: 0;
+}
+
+.footer-logo img {
+    display: block;
+    width: 100%;
+    height: auto;
 }
 
 .footer-about {

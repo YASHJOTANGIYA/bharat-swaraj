@@ -55,8 +55,8 @@ const Footer = () => {
             <div className="tricolour" aria-hidden="true"><span></span><span></span><span></span></div>
             <div className="footer-inner">
                 <div className="footer-brand">
-                    <Link to="/" className="footer-logo logo-crop" aria-label="ભારત સ્વરાજ હોમ">
-                        <img src="/logo.png" alt="ભારત સ્વરાજ" loading="lazy" />
+                    <Link to="/" className="footer-logo" aria-label="ભારત સ્વરાજ હોમ">
+                        <img src="/logo-footer.webp" alt="ભારત સ્વરાજ" width="720" height="268" loading="lazy" />
                     </Link>
                     <p className="footer-about">
                         ભારત સ્વરાજ સાપ્તાહિક: સૌરાષ્ટ્ર અને ગુજરાતના ગામ-શહેરના સમાચાર, વીડિયો રિપોર્ટ અને ઈ-પેપર.
